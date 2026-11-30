@@ -266,6 +266,8 @@ h2, h3, p { margin: 0; }
 .star-bar i.on { color: var(--gold); }
 
 .info-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s3); align-items: center; }
+/* The row is always tall enough for a three-line bubble, so the board never jumps when Micah talks. */
+.info-row { min-height: calc(3 * 1.25 * var(--fs-sm) + 2 * var(--s2)); }
 .mascot { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .mascot-face { width: 52px; height: 52px; flex: none; }
 .mascot-face.bounce { animation: bounce .45s; }
@@ -439,7 +441,7 @@ h2, h3, p { margin: 0; }
 /* Map: Micah stands beside her level, tilts her head when tapped, hops along the path. */
 .map-micah {
   position: absolute; width: 64px; height: 64px; margin: 0 0 0 -32px; z-index: 2; padding: 0;
-  transition: left 1s ease-in-out, top 1s ease-in-out, translate 1.2s ease-in-out;
+  transition: left .7s ease-in-out, top .7s ease-in-out, translate .8s ease-in-out;
 }
 /* Performance: a filter on this button forced the phone to redraw Micah and her shadow on the
    main thread every frame of her breathing. A plain ground shadow plus her own GPU layer lets
@@ -451,7 +453,7 @@ h2, h3, p { margin: 0; }
 .map-micah img { width: 100%; height: 100%; display: block; position: relative; will-change: transform; }
 .map-micah.facing-left img { scale: -1 1; }
 .map-micah.tilt img { animation: micah-tilt .6s ease-in-out; }
-.map-micah.walking img { animation: micah-hop .25s ease-in-out 4; }
+.map-micah.walking img { animation: micah-hop .23s ease-in-out 3; }
 @keyframes micah-tilt { 30% { transform: rotate(-16deg) translateY(-4px); } 70% { transform: rotate(10deg); } }
 @keyframes micah-hop {
   0%, 100% { transform: translateY(0) scale(1, 1); }
@@ -1434,6 +1436,8 @@ html.full-app, html.full-app body { overflow: hidden; }
 @keyframes order-ready { 50% { transform: translateY(-2px); } }
 
 .craft-wrap { flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--s3); }
+/* In the Workshop, toasts show over the top bar so they never cover the makers at the bottom of the board. */
+body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2)); }
 .craft-board {
   position: relative; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(9, 1fr);
   border-radius: var(--radius-lg); background: var(--panel); outline: 6px solid var(--sea-deep); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
@@ -1526,3 +1530,6 @@ html.full-app, html.full-app body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .tile.tier-3 .tier-glow, .tile.mergeable::after, .tile.merged .piece { animation: none; }
 }
+
+/* Victory lap fast-forward (tap to skip). */
+.board.hurry .tile, .board.hurry .tile .piece { transition-duration: .05s; animation-duration: .1s; }

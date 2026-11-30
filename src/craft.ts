@@ -336,7 +336,7 @@ export function freshCraft(): CraftSave {
   const cells: Cell[] = Array(CELLS).fill('');
   // The top of the board starts packed with boxed things to unbox: drop a match on one to open it.
   const pattern = ['toy:1', 'garden:2', 'toy:2', 'garden:1', 'toy:3', 'garden:1', 'toy:1'];
-  for (let i = 0; i < COLS * 4; i++) {
+  for (let i = 0; i < COLS * 3; i++) {
     const p = pattern[(i * 3 + Math.floor(i / COLS)) % pattern.length];
     cells[i] = `${p}:b`;
   }
