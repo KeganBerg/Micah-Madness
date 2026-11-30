@@ -38,7 +38,8 @@ describe('the board', () => {
   it('starts with two makers, boxed things up top and a few loose ones', () => {
     const s = freshCraft();
     expect(s.cells.filter((c) => c.startsWith('m:'))).toEqual(['m:toy', 'm:garden']);
-    expect(s.cells.slice(0, 28).every((c) => c.endsWith(':b'))).toBe(true);
+    expect(s.cells.slice(0, 21).every((c) => c.endsWith(':b'))).toBe(true);
+    expect(s.cells.slice(21, 28).every((c) => c === '')).toBe(true);
     expect(s.cells.filter((c) => /^(toy|garden):1$/.test(c)).length).toBe(4);
   });
 

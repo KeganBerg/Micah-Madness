@@ -241,5 +241,12 @@ export function targetWin(id: number): number {
   const pos = (id - 1) % 5, area = Math.floor((id - 1) / 5);
   if (INTROS.includes(id)) return 90;
   const off = area < 4 ? 0 : area < 8 ? 3 : area < 12 ? 6 : area < 16 ? 8 : area < 20 ? 10 : area < 30 ? 12 : area < 40 ? 13 : 14;
-  return [75, 65, 60, 60, 50][pos] - off;
+  return [75, 65, 60, 60, 50][pos] - off + batchRhythm(id);
+}
+
+/** Levels 101+: each 50-level batch opens gently and climbs toward its finish (moves +2/+1/0/-1 in levels.ts). */
+export function batchRhythm(id: number): number {
+  if (id <= 100) return 0;
+  const pos = (id - 101) % 50;
+  return pos < 10 ? 6 : pos < 25 ? 3 : pos < 40 ? 0 : -3;
 }

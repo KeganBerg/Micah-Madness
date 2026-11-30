@@ -96,7 +96,8 @@ import { STICKERS, freshStickers, markStickersSeen, stickerEarned, stickerHint, 
 import { startSnow } from './snow';
 import { ANTLERS_AT, WINTER_BISCUITS, WINTER_COUNT, WINTER_GIFT, WINTER_LEVELS, WINTER_UNLOCK, claimWinter, giveWinterGift, isWinterLevel, winterHello, winterNext, winterNumber, winterOpen, winterSnowing, winterWon } from './winter';
 import { ARK_BISCUITS, ARK_COUNT, ARK_LEVELS, ARK_TIPS, ARK_UNLOCK_LEVEL, JUNK_ITEMS, MASK_AT, arkNext, arkNumber, arkOpen, claimArk, isArkLevel } from './ark';
-import { showWorkshop } from './workshop';
+// The Workshop loads on demand (preloaded once the map is up), keeping it out of the launch bundle.
+const loadWorkshop = () => import('./workshop');
 import { cleanCraft, orderReady } from './craft';
 import { canPrompt, installSteps, isInstalled, promptInstall, setupInstall } from './install';
 
@@ -129,7 +130,9 @@ setHaptics(save.haptics);
 installTapFx();
 startAutoSync(() => save);
 
-const wait = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+/** Waits scale with this: a tap during the victory lap fast-forwards it. */
+let timeScale = 1;
+const wait = (ms: number) => new Promise<void>((res) => setTimeout(res, ms * timeScale));
 const h = (html: string): HTMLElement => {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
@@ -269,8 +272,9 @@ const craftReady = () => {
   return !!c && c.orders.some((o) => orderReady(c, o));
 };
 
-function openWorkshop(): void {
+async function openWorkshop(): Promise<void> {
   playMusic('map');
+  const { showWorkshop } = await loadWorkshop();
   showWorkshop({
     save: () => save,
     persist: () => persist(save),
@@ -415,10 +419,11 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
       if (screen.isConnected && !document.querySelector('.modal')) revealSticker(freshStickers(save)[0]);
     }, 1800);
   }
-  screen.querySelector('[data-act="craft"]')!.addEventListener('click', () => openWorkshop());
+  screen.querySelector('[data-act="craft"]')!.addEventListener('click', () => void openWorkshop());
   screen.querySelector('[data-act="shop"]')!.addEventListener('click', () => showShop(() => showMap()));
   screen.querySelector('[data-act="settings"]')!.addEventListener('click', () => showSettings());
-  screen.querySelector('[data-act="start"]')?.addEventListener('click', () => showLevelIntro(LEVELS[0]));
+  // Level 1 has no boosters or tips to show, so the welcome card's button starts it straight away.
+  screen.querySelector('[data-act="start"]')?.addEventListener('click', () => (sfx.start(), startLevel(LEVELS[0], { zoomies: false, micah: false })));
   screen.querySelectorAll<HTMLButtonElement>('.node').forEach((n) =>
     n.addEventListener('click', () => showLevelIntro(LEVELS[Number(n.dataset.level) - 1])),
   );
@@ -513,11 +518,11 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
     requestAnimationFrame(() => {
       micahEl.classList.add('walking');
       placeMicah(unlocked);
-      for (let i = 0; i < 4; i++) setTimeout(() => sfx.step(), 120 + i * 250);
+      for (let i = 0; i < 3; i++) setTimeout(() => sfx.step(), 100 + i * 220);
       setTimeout(() => {
         micahEl.classList.remove('walking');
         after?.();
-      }, 1100);
+      }, 750);
     });
   } else {
     placeMicah(unlocked);
@@ -1740,6 +1745,7 @@ const CHEERS = ['Good match!', 'Woof!', 'Treat time!', 'Wag wag!', 'Nice!', 'Bor
 const BIG_CHEERS = ['ZOOMIES!', 'Micah Madness!', 'Who\u2019s a good player?', 'Bark-tastic!', 'Pawsome!'];
 
 function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): void {
+  timeScale = 1;
   const kinds = level.kinds;
   let grid: Grid = createGrid(ROWS, COLS, Math.random, kinds);
   // Shaped levels cut cells out of the square; boss levels put the boss on a 2x2 block.
@@ -2947,10 +2953,16 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       callout(boardEl, 'Level clear!', 5, moves > 0 ? 'Victory lap!' : '');
       confetti(boardEl, 50, 60, 50, 1.3);
       hearts(mascot, 5);
-      await wait(900);
+      await wait(700);
+      // A tap anywhere fast-forwards the victory lap to the results.
+      const hurry = () => {
+        timeScale = 0.15;
+        boardEl.classList.add('hurry');
+      };
+      screen.addEventListener('pointerdown', hurry);
       if (moves > 0) {
         // Victory lap: each spare move turns a random piece into Zoomies, then they all go off.
-        say(`Level cleared. Victory lap with ${moves} spare moves!`, 'big');
+        say(`Victory lap with ${moves} spare moves! Tap to skip.`, 'big');
         const before = score;
         const laps = Math.min(moves, 12);
         const forced: number[] = [];
@@ -2980,7 +2992,10 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       } else {
         say('Level cleared. Good dog!', 'big');
       }
-      await wait(700);
+      await wait(500);
+      screen.removeEventListener('pointerdown', hurry);
+      timeScale = 1;
+      boardEl.classList.remove('hurry');
       finish(true);
     } else if (moves <= 0) {
       over = true;
@@ -3442,7 +3457,8 @@ document.addEventListener('visibilitychange', () => {
 
 async function boot() {
   app.querySelector('.launch-micah')?.setAttribute('src', costumeUrl(save.costume));
-  await runLaunch(app);
+  // Returning players skip most of the splash; the first launch keeps the full intro.
+  await runLaunch(app, Object.keys(save.stars).length ? 700 : 1800);
   // Tags earned before they existed (or on another device) pay out now.
   const tags = awardBadges(save);
   if (tags.length) persist(save);
@@ -3451,5 +3467,7 @@ async function boot() {
   // Returning players get their daily treat offered once, when they open the game.
   if (dailyClaimable(save) && Object.keys(save.stars).length > 0) showDaily();
   void syncFromCloud();
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500));
+  idle(() => void loadWorkshop());
 }
 void boot();
