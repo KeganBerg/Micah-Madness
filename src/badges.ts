@@ -6,7 +6,7 @@ import { DECOR } from './yard';
 import { ALL_ITEMS } from './craft';
 import type { SaveData } from './save';
 
-export type TallyKey = 'mud' | 'yarn' | 'leaves' | 'zoomies' | 'bark' | 'micah' | 'treats' | 'wins' | 'bestStreak' | 'saves' | 'gulps' | 'yoshi' | 'junk' | 'digs' | 'boxes' | 'burrs' | 'bosses' | 'merges' | `ate:${string}`;
+export type TallyKey = 'mud' | 'yarn' | 'leaves' | 'zoomies' | 'bark' | 'micah' | 'treats' | 'wins' | 'bestStreak' | 'saves' | 'gulps' | 'yoshi' | 'junk' | 'digs' | 'boxes' | 'burrs' | 'bosses' | 'merges' | 'photos' | `ate:${string}`;
 
 export interface Badge {
   id: string;

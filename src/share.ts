@@ -109,8 +109,12 @@ export async function drawCard(card: ShareCard): Promise<Blob | null> {
 export async function shareCard(card: ShareCard): Promise<'shared' | 'saved' | 'cancelled' | 'failed'> {
   const blob = await drawCard(card);
   if (!blob) return 'failed';
-  const file = new File([blob], 'micah-madness.png', { type: 'image/png' });
-  const text = `${card.title} in Micah Madness! Play at https://${SITE}`;
+  return shareBlob(blob, 'micah-madness.png', `${card.title} in Micah Madness! Play at https://${SITE}`);
+}
+
+/** Hands a picture to the phone's share sheet, or downloads it where there is none. */
+export async function shareBlob(blob: Blob, name: string, text: string): Promise<'shared' | 'saved' | 'cancelled' | 'failed'> {
+  const file = new File([blob], name, { type: 'image/png' });
   try {
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], text });
@@ -122,7 +126,7 @@ export async function shareCard(card: ShareCard): Promise<'shared' | 'saved' | '
   try {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'micah-madness.png';
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
