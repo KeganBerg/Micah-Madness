@@ -383,6 +383,11 @@ const effects = {
     noise(0.05, 0.12, 'highpass', 4000);
     later(60, () => tone(1200, 0.08, 'triangle', 0.06, 1600));
   },
+  /** Photo mode: a camera shutter, click-clack. */
+  shutter() {
+    noise(0.025, 0.16, 'highpass', 3500);
+    later(70, () => noise(0.04, 0.12, 'bandpass', 1600));
+  },
   /** Soap bubbles popping: quick little blips that rise. */
   bubble() {
     [0, 45, 95].forEach((ms, i) => later(ms, () => tone(700 + i * 260, 0.05, 'sine', 0.05, 1100 + i * 300)));

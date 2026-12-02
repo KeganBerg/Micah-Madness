@@ -90,6 +90,7 @@ import { playMusic, setHolidayMusic, setMusic, setSound, sfx } from './sound';
 import { callout, confetti, confettiRain, countUp, glow, hearts, hype, ring, shakeBoard } from './juice';
 import { canVibrate, haptic, setHaptics } from './haptics';
 import { shareCard } from './share';
+import { FRAMES, canSharePhoto, captionsFor, defaultFrame, framePhoto, savePhoto, snapScene, type PhotoFrame } from './photo';
 import { cleanCode, download, newCode, prettyCode, progressOf, startAutoSync, upload, validCode, whenCloudIsNewer } from './cloud';
 import { STAMPS_FOR_COAT, WEEKLY_BISCUITS, WEEKLY_ID, claimWeekly, weeklyLevel, weeklyOpen, weeklyWonThisWeek } from './weekly';
 import { STICKERS, freshStickers, markStickersSeen, stickerEarned, stickerHint, stickersEarned, type Sticker } from './stickers';
@@ -701,6 +702,11 @@ const playScenerySound = (name: string) => SCENERY_SOUNDS[name]?.();
 // ───────────────────────────── Micah's Yard ─────────────────────────────
 
 let yardArea: YardArea = 'back';
+/** Photo mode: the yard without its buttons, a frame and caption, and a shutter. */
+let yardPhoto = false;
+let photoFrame: PhotoFrame | null = null;
+/** null = the first suggested caption; '' = none; anything else is the player's choice. */
+let photoCap: string | null = null;
 
 /** Snack ids Micah has eaten in the yard (kept as tally counters, so cloud saves merge them). */
 const ateList = (): string[] => SNACKS.filter((s) => (save.tally[`ate:${s.id}`] ?? 0) > 0).map((s) => s.id);
@@ -750,21 +756,42 @@ function showYard(): void {
       : area.id === 'back' && digReady
       ? '<b>Micah buried something!</b> Tap the mound.'
       : 'Tap anything to play. Catch falling things before Micah eats them.';
+  const now = new Date();
+  const caps = captionsFor({ area: area.id, areaName: area.name, snowy, date: now });
+  const frame = photoFrame ?? defaultFrame(now);
+  const cap = photoCap ?? caps[0];
+  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy })}${snowy ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const chip = (kind: string, value: string, label: string, on: boolean) =>
+    `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
+  const photoPanel = `
+        <div class="photo-panel">
+          <button class="shutter" data-act="snap" aria-label="Take the photo">${UI.camera}</button>
+          <div class="chip-row" role="group" aria-label="Frame">${FRAMES.map((f) => chip('frame', f.id, f.name, f.id === frame)).join('')}</div>
+          <div class="chip-row" role="group" aria-label="Caption">${caps.map((c) => chip('cap', c, c, c === cap)).join('')}${chip('cap', '', 'No caption', cap === '')}</div>
+          <input class="photo-input" maxlength="28" placeholder="Or write your own" aria-label="Your own caption" value="${caps.includes(cap) ? '' : cap.replace(/"/g, '&quot;')}">
+        </div>`;
   const screen = h(`
-    <div class="screen yard-screen">
+    <div class="screen yard-screen${yardPhoto ? ' photo-on' : ''}">
       <header class="topbar">
-        <button class="round-btn" data-act="back" aria-label="Back to map">${UI.back}</button>
+        ${yardPhoto
+          ? `<button class="round-btn" data-act="photo-close" aria-label="Close photo mode">${UI.close}</button>
+        <div class="brand"><span>Photo mode</span></div><span class="topbar-gap"></span>`
+          : `<button class="round-btn" data-act="back" aria-label="Back to map">${UI.back}</button>
         <div class="brand"><span>Micah's Yard</span></div>
-        <div class="wallet star-wallet" aria-label="${left} stars to spend"><span class="star-pill">${UI.star}</span><b>${left}</b></div>
+        <div class="wallet star-wallet" aria-label="${left} stars to spend"><span class="star-pill">${UI.star}</span><b>${left}</b></div>`}
       </header>
       <div class="yard-body">
         <div class="yard-tabs" role="tablist" aria-label="Parts of the yard">${tabs}</div>
-        <div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy })}${snowy ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>
+        ${yardPhoto
+          ? `<div class="photo-card frame-${frame}">${sceneHtml}<p class="photo-cap">${cap}</p><p class="photo-date">${now.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })} \u00b7 Micah Madness</p></div>
+        ${photoPanel}`
+          : `${sceneHtml}
         <p class="yard-hint">${hint}</p>
         <div class="yard-actions">
-          <button class="btn secondary" data-act="closet">${micahImg('')}Dress up Micah</button>
-        </div>
-        <div class="yard-progress">
+          <button class="btn secondary" data-act="closet">${micahImg('')}Dress up</button>
+          <button class="btn secondary" data-act="photo">${UI.camera}Photo</button>
+        </div>`}
+        ${yardPhoto ? '' : `<div class="yard-progress">
           <p><b>${owned.length} of ${DECOR.length}</b> built</p>
           <div class="bar"><i style="width:${(owned.length / DECOR.length) * 100}%"></i></div>
         </div>
@@ -788,11 +815,20 @@ function showYard(): void {
                 : `<button class="buy" data-id="${d.id}" aria-label="Build ${d.name} for ${d.cost} stars" ${left < d.cost ? 'disabled' : ''}><span class="star-pill">${UI.star}</span>${d.cost}</button>`}
             </li>`;
           }).join('')}
-        </ul>
+        </ul>`}
       </div>
     </div>`);
-  screen.querySelector('[data-act="back"]')!.addEventListener('click', () => showMap());
-  screen.querySelector('[data-act="closet"]')!.addEventListener('click', () => showWardrobe(() => showYard()));
+  screen.querySelector('[data-act="back"]')?.addEventListener('click', () => showMap());
+  screen.querySelector('[data-act="closet"]')?.addEventListener('click', () => showWardrobe(() => showYard()));
+  screen.querySelector('[data-act="photo"]')?.addEventListener('click', () => {
+    yardPhoto = true;
+    showYard();
+  });
+  screen.querySelector('[data-act="photo-close"]')?.addEventListener('click', () => {
+    yardPhoto = false;
+    showYard();
+  });
+  if (yardPhoto) wirePhoto(screen, caps);
   screen.querySelectorAll<HTMLButtonElement>('.yard-tab').forEach((b) =>
     b.addEventListener('click', () => {
       if (b.disabled || b.dataset.area === yardArea) return;
@@ -906,6 +942,97 @@ function showYard(): void {
     const stopYard = stopRoam;
     stopRoam = () => { stopSnow(); stopYard(); };
   }
+}
+
+/** Photo mode controls: frame and caption change the card in place (Micah keeps doing her thing). */
+function wirePhoto(screen: HTMLElement, caps: string[]): void {
+  const card = screen.querySelector<HTMLElement>('.photo-card')!;
+  const capEl = card.querySelector<HTMLElement>('.photo-cap')!;
+  const input = screen.querySelector<HTMLInputElement>('.photo-input')!;
+  const setCap = (c: string) => {
+    photoCap = c;
+    capEl.textContent = c;
+    capEl.hidden = !c;
+    screen.querySelectorAll<HTMLButtonElement>('[data-cap]').forEach((b) => {
+      const on = b.dataset.cap === c && (c !== '' || !input.value.trim());
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  };
+  capEl.hidden = !capEl.textContent;
+  screen.querySelectorAll<HTMLButtonElement>('[data-frame]').forEach((b) =>
+    b.addEventListener('click', () => {
+      photoFrame = b.dataset.frame as PhotoFrame;
+      card.className = `photo-card frame-${photoFrame}`;
+      screen.querySelectorAll<HTMLButtonElement>('[data-frame]').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+    }),
+  );
+  screen.querySelectorAll<HTMLButtonElement>('[data-cap]').forEach((b) =>
+    b.addEventListener('click', () => {
+      input.value = '';
+      setCap(b.dataset.cap!);
+    }),
+  );
+  input.addEventListener('input', () => setCap(input.value.trim() || caps[0]));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur();
+  });
+  let busy = false;
+  screen.querySelector('[data-act="snap"]')!.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    const frameEl = screen.querySelector<HTMLElement>('.yard-frame')!;
+    sfx.shutter();
+    haptic.tick();
+    frameEl.classList.remove('flash');
+    void frameEl.offsetWidth;
+    frameEl.classList.add('flash');
+    try {
+      const shot = await snapScene(frameEl.querySelector<SVGSVGElement>('.yard-scene')!, frameEl.querySelector<HTMLCanvasElement>('.yard-snow'));
+      const blob = await framePhoto(shot, photoFrame ?? defaultFrame(new Date()), photoCap ?? caps[0]);
+      if (!blob) throw new Error('no picture');
+      bump(save, 'photos');
+      persist(save);
+      showPhoto(blob);
+    } catch (err) {
+      console.warn('photo failed', err);
+      toast('Couldn\u2019t take the photo on this browser.');
+    } finally {
+      busy = false;
+    }
+  });
+}
+
+/** The photo you just took, ready to share or save. */
+function showPhoto(blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const share = canSharePhoto();
+  const m = modal(`
+    <div class="modal-head">
+      <div><p class="eyebrow">Photo mode</p><h2>Nice shot!</h2></div>
+      <button class="close" aria-label="Close">${UI.close}</button>
+    </div>
+    <img class="photo-preview" src="${url}" alt="Your photo of Micah\u2019s yard">
+    <div class="photo-btns">
+      <button class="btn secondary" data-act="again">Again</button>
+      <button class="btn" data-act="save">${share ? `${UI.share}Share` : 'Save photo'}</button>
+    </div>`, () => URL.revokeObjectURL(url));
+  const close = () => {
+    m.remove();
+    URL.revokeObjectURL(url);
+  };
+  m.querySelector('.close')!.addEventListener('click', close);
+  m.querySelector('[data-act="again"]')!.addEventListener('click', close);
+  m.querySelector('[data-act="save"]')!.addEventListener('click', async () => {
+    const r = await savePhoto(blob);
+    if (r === 'cancelled') return;
+    close();
+    if (r === 'saved') toast('Photo saved!');
+    else if (r === 'failed') toast('Couldn\u2019t save the photo on this browser.');
+  });
 }
 
 // ───────────────────────────── Wardrobe ─────────────────────────────

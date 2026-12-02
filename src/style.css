@@ -1533,3 +1533,48 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 
 /* Victory lap fast-forward (tap to skip). */
 .board.hurry .tile, .board.hurry .tile .piece { transition-duration: .05s; animation-duration: .1s; }
+
+/* ───── Yard photo mode ───── */
+.topbar-gap { width: 40px; flex: none; }
+.photo-card { flex: none; position: relative; border-radius: 8px; transition: background .2s, padding .2s; }
+.photo-card .yard-frame { outline: none; border-radius: 6px; }
+.photo-cap { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.photo-date { margin: 2px 0 0; font-size: var(--fs-xs); font-weight: 800; text-align: center; }
+.photo-card.frame-polaroid { background: #fffdf8; padding: 12px 12px 10px; box-shadow: 0 10px 28px #0007; }
+.photo-card.frame-polaroid .photo-cap { color: var(--ink); margin-top: 10px; }
+.photo-card.frame-polaroid .photo-date { color: var(--muted); }
+.photo-card.frame-festive {
+  padding: 26px 16px 12px; box-shadow: 0 10px 28px #0007;
+  background:
+    radial-gradient(circle at 10% 14px, #ffd23f 4px, transparent 5px) 0 0 / 48px 30px repeat-x,
+    linear-gradient(var(--brand), var(--brand)) padding-box,
+    repeating-linear-gradient(45deg, #fff 0 8px, var(--brand) 8px 16px) border-box;
+  border: 6px solid transparent;
+}
+.photo-card.frame-festive .photo-cap { color: #fff; margin-top: 10px; }
+.photo-card.frame-festive .photo-date { color: #ffd9d6; }
+.photo-card.frame-plain .yard-frame { border-radius: var(--radius-lg); outline: 6px solid var(--sea-deep); }
+.photo-card.frame-plain .photo-cap { position: absolute; left: 14px; bottom: 30px; color: #fff; font-size: var(--fs-lg); text-align: left; paint-order: stroke; -webkit-text-stroke: 5px var(--sea); pointer-events: none; }
+.photo-card.frame-plain .photo-date { display: none; }
+.yard-frame.flash::after { content: ''; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: photo-flash .45s ease-out forwards; }
+@keyframes photo-flash { from { opacity: .95; } to { opacity: 0; } }
+.photo-panel { flex: none; display: flex; flex-direction: column; gap: var(--s3); align-items: stretch; }
+.chip-row { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s4)); padding: 0 var(--s4); }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row > :first-child { margin-left: auto; }
+.chip-row > :last-child { margin-right: auto; }
+.chip { flex: none; white-space: nowrap; border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; background: #ffffff1a; color: #fff; font: 800 var(--fs-sm) var(--font-body); cursor: pointer; }
+.chip.on { background: #fff; color: var(--ink); }
+.photo-input { border: 2px solid #ffffff33; border-radius: var(--radius); background: #ffffff12; color: #fff; padding: 10px 14px; font: 700 var(--fs-md) var(--font-body); text-align: center; }
+.photo-input::placeholder { color: #ffffff99; }
+.photo-input:focus { outline: none; border-color: #fff; }
+.shutter {
+  align-self: center; width: 76px; height: 76px; border-radius: 50%; border: 6px solid #fff; background: var(--brand); color: #fff;
+  display: grid; place-items: center; box-shadow: 0 0 0 4px var(--brand-deep), 0 8px 20px #0006; cursor: pointer;
+}
+.shutter .ui-icon { width: 30px; height: 30px; }
+.shutter:active { transform: scale(.93); }
+.photo-preview { display: block; width: 100%; height: auto; max-height: 56vh; object-fit: contain; border-radius: var(--radius); margin: var(--s3) 0; background: var(--panel-2); }
+.photo-btns { display: flex; gap: var(--s2); }
+.photo-btns .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .yard-frame.flash::after { animation-duration: .01s; } }
