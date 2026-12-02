@@ -96,6 +96,7 @@ import { cleanCode, download, newCode, prettyCode, progressOf, startAutoSync, up
 import { STAMPS_FOR_COAT, WEEKLY_BISCUITS, WEEKLY_ID, claimWeekly, weeklyLevel, weeklyOpen, weeklyWonThisWeek } from './weekly';
 import { STICKERS, freshStickers, markStickersSeen, stickerEarned, stickerHint, stickersEarned, type Sticker } from './stickers';
 import { startSnow } from './snow';
+import { seasonPreview, yardSeason } from './season';
 import { ANTLERS_AT, WINTER_BISCUITS, WINTER_COUNT, WINTER_GIFT, WINTER_LEVELS, WINTER_UNLOCK, claimWinter, giveWinterGift, isWinterLevel, winterHello, winterNext, winterNumber, winterOpen, winterSnowing, winterWon } from './winter';
 import { ARK_BISCUITS, ARK_COUNT, ARK_LEVELS, ARK_TIPS, ARK_UNLOCK_LEVEL, JUNK_ITEMS, MASK_AT, arkNext, arkNumber, arkOpen, claimArk, isArkLevel } from './ark';
 // The Workshop loads on demand (preloaded once the map is up), keeping it out of the launch bundle.
@@ -162,6 +163,9 @@ const WINTER_PREVIEW = (() => {
     return false;
   }
 })();
+/** ?spring, ?fall, ?summer or ?winter previews that season in the Yard. */
+const SEASON_PREVIEW = seasonPreview() ?? (WINTER_PREVIEW ? 'winter' : null);
+
 /** ?advent=N shows that day's present in the Yard; ?winter shows today's. */
 const ADVENT_PREVIEW: number | boolean = (() => {
   try {
@@ -727,6 +731,8 @@ const ITEM_LINES: Record<string, string[]> = {
   compost: ['Lunch!'],
   pond: ['The frog wins the staring contest.'],
   snowman: ['Someone ate his carrot nose.'],
+  leafpile: ['Raked. Then not raked.'],
+  tulips: ['She sniffed every one.'],
 };
 
 function showYard(): void {
@@ -745,7 +751,8 @@ function showYard(): void {
   if (ensureBuried(save)) persist(save);
   const digAt = digSpot(save.dig);
   const digReady = digState(save) === 'ready';
-  const snowy = winterSnowing(new Date(), WINTER_PREVIEW);
+  const season = yardSeason(new Date(), SEASON_PREVIEW);
+  const snowy = season === 'winter';
   const giftDay = adventReady(save, new Date(), ADVENT_PREVIEW);
   const nextLocked = AREAS.find((a) => !areaOpen(a, save.stars));
   const tabs = AREAS.map((a) => {
@@ -762,10 +769,10 @@ function showYard(): void {
       ? '<b>Micah buried something!</b> Tap the mound.'
       : 'Tap anything to play. Catch falling things before Micah eats them.';
   const now = new Date();
-  const caps = captionsFor({ area: area.id, areaName: area.name, snowy, date: now });
+  const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
   const cap = photoCap ?? caps[0];
-  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, layout: save.layout })}${snowy ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `
@@ -986,7 +993,7 @@ function showYard(): void {
   }, { area: area.id, time, snowy, layout: save.layout });
   const snowCanvas = screen.querySelector<HTMLCanvasElement>('.yard-snow');
   if (snowCanvas) {
-    const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!);
+    const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!, season === 'fall' ? 'leaves' : season === 'spring' ? 'petals' : 'snow');
     const stopYard = stopRoam;
     stopRoam = () => { stopSnow(); stopYard(); };
   }

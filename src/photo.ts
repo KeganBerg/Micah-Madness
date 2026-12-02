@@ -2,6 +2,7 @@
 // the lights and the falling snow), puts it in a frame with a caption and hands it to the
 // phone's share sheet, or downloads it.
 
+import type { Season } from './season';
 import { shareBlob } from './share';
 
 export type PhotoFrame = 'polaroid' | 'festive' | 'plain';
@@ -13,13 +14,15 @@ export const FRAMES: { id: PhotoFrame; name: string }[] = [
 ];
 
 /** Short captions that fit the moment. The first is the default. */
-export function captionsFor(opts: { area: string; areaName: string; snowy: boolean; date: Date }): string[] {
+export function captionsFor(opts: { area: string; areaName: string; snowy: boolean; season?: Season; date: Date }): string[] {
   const m = opts.date.getMonth();
   const d = opts.date.getDate();
   const out: string[] = [];
   if (m === 11 && d <= 25) out.push('Merry Christmas!');
   else if ((m === 11 && d > 25) || (m === 0 && d <= 6)) out.push('Happy New Year!');
   if (opts.snowy) out.push('Snow day!');
+  else if (opts.season === 'fall') out.push('Leaf day!');
+  else if (opts.season === 'spring') out.push('Spring sniffs');
   if (opts.area === 'yoshi') out.push('Micah and Yoshi');
   out.push(opts.area === 'yoshi' ? opts.areaName : `Micah’s ${opts.areaName}`, 'Good girl!', 'She ate it.');
   return [...new Set(out)];
