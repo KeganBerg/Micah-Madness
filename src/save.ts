@@ -18,6 +18,8 @@ export interface SaveData {
   spentStars: number;
   /** Decorations bought for Micah's yard. */
   decor: string[];
+  /** Where the player has dragged yard things to (id -> top-left x, y in the yard scene). */
+  layout: Record<string, [number, number]>;
   /** Daily treat: last claim date (YYYY-MM-DD, local) and the streak day it was. */
   daily: { last: string; day: number };
   /** Levels won in a row (resets when a level is lost). */
@@ -80,6 +82,7 @@ export function freshSave(): SaveData {
     music: true,
     spentStars: 0,
     decor: [],
+    layout: {},
     daily: { last: '', day: 0 },
     winStreak: 0,
     tally: {},
@@ -113,6 +116,20 @@ function numMap(v: unknown, max: number): Record<number, number> {
   return out;
 }
 
+/** Yard spots: only [x, y] pairs of sensible numbers survive. */
+function cleanLayout(v: unknown): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [id, p] of Object.entries(v)) {
+    if (!Array.isArray(p) || p.length !== 2) continue;
+    const [x, y] = p;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (Math.abs(x) > 1000 || Math.abs(y) > 1000) continue;
+    out[id] = [Math.round(x), Math.round(y)];
+  }
+  return out;
+}
+
 /** Turn whatever is stored (any older version, or a damaged save) into a valid current save. */
 export function migrate(raw: unknown): SaveData {
   const base = freshSave();
@@ -134,6 +151,7 @@ export function migrate(raw: unknown): SaveData {
     music: typeof d.music === 'boolean' ? d.music : base.music,
     spentStars: num(d.spentStars) ?? 0,
     decor: Array.isArray(d.decor) ? d.decor.filter((x): x is string => typeof x === 'string') : [],
+    layout: cleanLayout(d.layout),
     daily: (() => {
       const dd = (d.daily && typeof d.daily === 'object' ? d.daily : {}) as Record<string, unknown>;
       return { last: typeof dd.last === 'string' ? dd.last : '', day: num(dd.day, 0, 7) ?? 0 };

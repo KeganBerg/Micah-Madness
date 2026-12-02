@@ -57,6 +57,7 @@ import { BOOSTER_ICONS, BUBBLE_OVERLAY, BURR_OVERLAY, KINDS, UI, YARN_OVERLAY, p
 import { backdropHTML } from './backdrop';
 import { COSTUMES, costumeById, costumeUrl, isUnlocked, unlockText, type Costume } from './costumes';
 import { startYard } from './roam';
+import { startArrange } from './arrange';
 import { noahsArk, owlSVG, sceneryHTML, wireScenery } from './scenery';
 import { FIRST_MERGE, LEVELS, ZONES, boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCount, type BossId, type Goal, type Level, type Power } from './levels';
 import {
@@ -78,9 +79,10 @@ import {
   type BoosterId,
   type SaveData,
 } from './save';
-import { AREAS, DECOR, areaOpen, museum, yardScene, yardTime, type YardArea, type YardTime } from './yard';
+import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
+import { chaseText, finishChase } from './squirrel';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
 import { YOSHI_YARD } from './yoshi';
 import { runLaunch } from './launch';
@@ -96,6 +98,7 @@ import { DAILY_BISCUITS, STAGE_BISCUITS, claimDailyWalk, claimStage, dailyLevel,
 import { STAMPS_FOR_COAT, WEEKLY_BISCUITS, WEEKLY_ID, claimWeekly, weeklyLevel, weeklyOpen, weeklyWonThisWeek } from './weekly';
 import { STICKERS, freshStickers, markStickersSeen, stickerEarned, stickerHint, stickersEarned, type Sticker } from './stickers';
 import { startSnow } from './snow';
+import { seasonPreview, yardSeason } from './season';
 import { ANTLERS_AT, WINTER_BISCUITS, WINTER_COUNT, WINTER_GIFT, WINTER_LEVELS, WINTER_UNLOCK, claimWinter, giveWinterGift, isWinterLevel, winterHello, winterNext, winterNumber, winterOpen, winterSnowing, winterWon } from './winter';
 import { ARK_BISCUITS, ARK_COUNT, ARK_LEVELS, ARK_TIPS, ARK_UNLOCK_LEVEL, JUNK_ITEMS, MASK_AT, arkNext, arkNumber, arkOpen, claimArk, isArkLevel } from './ark';
 // The Workshop loads on demand (preloaded once the map is up), keeping it out of the launch bundle.
@@ -162,6 +165,9 @@ const WINTER_PREVIEW = (() => {
     return false;
   }
 })();
+/** ?spring, ?fall, ?summer or ?winter previews that season in the Yard. */
+const SEASON_PREVIEW = seasonPreview() ?? (WINTER_PREVIEW ? 'winter' : null);
+
 /** ?advent=N shows that day's present in the Yard; ?winter shows today's. */
 const ADVENT_PREVIEW: number | boolean = (() => {
   try {
@@ -719,6 +725,8 @@ const playScenerySound = (name: string) => SCENERY_SOUNDS[name]?.();
 let yardArea: YardArea = 'back';
 /** Photo mode: the yard without its buttons, a frame and caption, and a shutter. */
 let yardPhoto = false;
+/** Move mode: drag built things around the yard. */
+let yardArrange = false;
 let photoFrame: PhotoFrame | null = null;
 /** null = the first suggested caption; '' = none; anything else is the player's choice. */
 let photoCap: string | null = null;
@@ -739,6 +747,8 @@ const ITEM_LINES: Record<string, string[]> = {
   compost: ['Lunch!'],
   pond: ['The frog wins the staring contest.'],
   snowman: ['Someone ate his carrot nose.'],
+  leafpile: ['Raked. Then not raked.'],
+  tulips: ['She sniffed every one.'],
 };
 
 function showYard(): void {
@@ -750,12 +760,15 @@ function showYard(): void {
   const area = AREAS.find((a) => a.id === yardArea)!;
   const here = DECOR.filter((d) => d.area === area.id);
   const builtHere = here.filter((d) => owned.includes(d.id)).length;
+  if (!builtHere) yardArrange = false;
+  const movedHere = here.some((d) => save.layout[d.id]);
   const done = owned.length === DECOR.length;
   const ate = ateList();
   if (ensureBuried(save)) persist(save);
   const digAt = digSpot(save.dig);
   const digReady = digState(save) === 'ready';
-  const snowy = winterSnowing(new Date(), WINTER_PREVIEW);
+  const season = yardSeason(new Date(), SEASON_PREVIEW);
+  const snowy = season === 'winter';
   const giftDay = adventReady(save, new Date(), ADVENT_PREVIEW);
   const nextLocked = AREAS.find((a) => !areaOpen(a, save.stars));
   const tabs = AREAS.map((a) => {
@@ -772,10 +785,10 @@ function showYard(): void {
       ? '<b>Micah buried something!</b> Tap the mound.'
       : 'Tap anything to play. Catch falling things before Micah eats them.';
   const now = new Date();
-  const caps = captionsFor({ area: area.id, areaName: area.name, snowy, date: now });
+  const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
   const cap = photoCap ?? caps[0];
-  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy })}${snowy ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `
@@ -786,9 +799,12 @@ function showYard(): void {
           <input class="photo-input" maxlength="28" placeholder="Or write your own" aria-label="Your own caption" value="${caps.includes(cap) ? '' : cap.replace(/"/g, '&quot;')}">
         </div>`;
   const screen = h(`
-    <div class="screen yard-screen${yardPhoto ? ' photo-on' : ''}">
+    <div class="screen yard-screen${yardPhoto ? ' photo-on' : ''}${yardArrange ? ' arrange-on' : ''}">
       <header class="topbar">
-        ${yardPhoto
+        ${yardArrange
+          ? `<button class="round-btn" data-act="arrange-done" aria-label="Done moving things">${UI.check}</button>
+        <div class="brand"><span>Move things</span></div><span class="topbar-gap"></span>`
+          : yardPhoto
           ? `<button class="round-btn" data-act="photo-close" aria-label="Close photo mode">${UI.close}</button>
         <div class="brand"><span>Photo mode</span></div><span class="topbar-gap"></span>`
           : `<button class="round-btn" data-act="back" aria-label="Back to map">${UI.back}</button>
@@ -797,7 +813,14 @@ function showYard(): void {
       </header>
       <div class="yard-body">
         <div class="yard-tabs" role="tablist" aria-label="Parts of the yard">${tabs}</div>
-        ${yardPhoto
+        ${yardArrange
+          ? `${sceneHtml}
+        <p class="yard-hint">Drag things to move them.</p>
+        <div class="yard-actions">
+          <button class="btn secondary" data-act="arrange-reset" ${movedHere ? '' : 'disabled'}>Reset</button>
+          <button class="btn" data-act="arrange-done">${UI.check}Done</button>
+        </div>`
+          : yardPhoto
           ? `<div class="photo-card frame-${frame}">${sceneHtml}<p class="photo-cap">${cap}</p><p class="photo-date">${now.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })} \u00b7 Micah Madness</p></div>
         ${photoPanel}`
           : `${sceneHtml}
@@ -805,8 +828,9 @@ function showYard(): void {
         <div class="yard-actions">
           <button class="btn secondary" data-act="closet">${micahImg('')}Dress up</button>
           <button class="btn secondary" data-act="photo">${UI.camera}Photo</button>
+          <button class="btn secondary" data-act="arrange" ${builtHere ? '' : 'disabled'} aria-label="Move things around">${UI.move}Move</button>
         </div>`}
-        ${yardPhoto ? '' : `<div class="yard-progress">
+        ${yardPhoto || yardArrange ? '' : `<div class="yard-progress">
           <p><b>${owned.length} of ${DECOR.length}</b> built</p>
           <div class="bar"><i style="width:${(owned.length / DECOR.length) * 100}%"></i></div>
         </div>
@@ -843,6 +867,24 @@ function showYard(): void {
     yardPhoto = false;
     showYard();
   });
+  screen.querySelector('[data-act="arrange"]')?.addEventListener('click', () => {
+    yardArrange = true;
+    sfx.select();
+    showYard();
+  });
+  screen.querySelectorAll('[data-act="arrange-done"]').forEach((b) =>
+    b.addEventListener('click', () => {
+      yardArrange = false;
+      sfx.select();
+      showYard();
+    }),
+  );
+  screen.querySelector('[data-act="arrange-reset"]')?.addEventListener('click', () => {
+    for (const d of here) delete save.layout[d.id];
+    persist(save);
+    sfx.whoosh();
+    showYard();
+  });
   if (yardPhoto) wirePhoto(screen, caps);
   screen.querySelectorAll<HTMLButtonElement>('.yard-tab').forEach((b) =>
     b.addEventListener('click', () => {
@@ -873,7 +915,21 @@ function showYard(): void {
   const arkLines = noahsArk().say ?? [];
   mount(screen, () => stopRoam?.());
   const sceneEl = screen.querySelector<SVGSVGElement>('.yard-scene')!;
-  stopRoam = startYard(sceneEl, owned, sfx, {
+  if (yardArrange) {
+    // Micah and Yoshi wait while things are moved; each drop is saved straight away.
+    stopRoam = startArrange(sceneEl, placeDecor(save.layout).filter((d) => d.area === area.id && owned.includes(d.id)), {
+      onLift: () => {
+        sfx.select();
+        haptic.tick();
+      },
+      onDrop: (id, x, y) => {
+        save.layout[id] = [x, y];
+        persist(save);
+        sfx.step();
+        screen.querySelector<HTMLButtonElement>('[data-act="arrange-reset"]')?.removeAttribute('disabled');
+      },
+    });
+  } else stopRoam = startYard(sceneEl, owned, sfx, {
     onYoshi: () => {
       bump(save, 'yoshi');
       const tags = awardBadges(save);
@@ -925,6 +981,18 @@ function showYard(): void {
       haptic.tick();
       toast(arkLines[arkLine++ % arkLines.length]);
     },
+    onSquirrelSpotted: () => {
+      if ((save.tally.squirrels ?? 0) < 3) toast('Squirrel! Tap it!');
+    },
+    onBoop: () => haptic.tick(),
+    onSquirrel: (boops) => {
+      const pay = finishChase(save, boops);
+      const tags = awardBadges(save);
+      persist(save);
+      if (pay) sfx.coin();
+      toast(pay ? `${icon('biscuit', 'biscuit-icon')} ${chaseText(boops)}` : chaseText(boops));
+      if (tags.length) window.setTimeout(() => celebrate(tags), 1400);
+    },
     onItem: (id) => {
       if (id === 'shelf') {
         const n = ateList().length;
@@ -950,10 +1018,10 @@ function showYard(): void {
       if (first && shelf) shelf.innerHTML = museum(ateList());
       if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
     },
-  }, { area: area.id, time, snowy });
+  }, { area: area.id, time, snowy, layout: save.layout, squirrelSoon: new URLSearchParams(location.search).has('squirrel') });
   const snowCanvas = screen.querySelector<HTMLCanvasElement>('.yard-snow');
   if (snowCanvas) {
-    const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!);
+    const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!, season === 'fall' ? 'leaves' : season === 'spring' ? 'petals' : 'snow');
     const stopYard = stopRoam;
     stopRoam = () => { stopSnow(); stopYard(); };
   }
@@ -1928,6 +1996,8 @@ function showFinale(): void {
 // ───────────────────────────── Game screen ─────────────────────────────
 
 const PARCEL_LINES = ['Micah signed for it.', 'Shredded!', 'Cardboard is her favourite snack.', 'Was it for Micah? It is now.'];
+/** Micah's first line in a level: short, since the goal chips already show the goals. */
+const START_LINES = ['Let\u2019s go!', 'Ready, set, sniff!', 'Here we go!', 'Micah\u2019s ready!', 'Paws ready!'];
 const CHEERS = ['Good match!', 'Woof!', 'Treat time!', 'Wag wag!', 'Nice!', 'Bork!'];
 const BIG_CHEERS = ['ZOOMIES!', 'Micah Madness!', 'Who\u2019s a good player?', 'Bark-tastic!', 'Pawsome!'];
 
@@ -3658,7 +3728,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     callout(boardEl, 'Boss level!', 3, bossInfo.name.replace(/^\w/, (ch) => ch.toUpperCase()));
     sfx.warn();
     replay(bossEl, 'throw');
-  } else say(level.goals.map((g, i) => (i ? goalText(g).replace(/^\w/, (ch) => ch.toLowerCase()) : goalText(g))).join(', then ') + '.');
+  } else say(START_LINES[Math.floor(Math.random() * START_LINES.length)]); // the goal chips already say what to do
   armHint();
   if (level.id === 1 && !save.seen.includes('guide')) window.setTimeout(showGuide, 700);
   else if (newTool) {
