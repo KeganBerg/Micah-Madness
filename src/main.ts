@@ -1923,6 +1923,8 @@ function showFinale(): void {
 // ───────────────────────────── Game screen ─────────────────────────────
 
 const PARCEL_LINES = ['Micah signed for it.', 'Shredded!', 'Cardboard is her favourite snack.', 'Was it for Micah? It is now.'];
+/** Micah's first line in a level: short, since the goal chips already show the goals. */
+const START_LINES = ['Let\u2019s go!', 'Ready, set, sniff!', 'Here we go!', 'Micah\u2019s ready!', 'Paws ready!'];
 const CHEERS = ['Good match!', 'Woof!', 'Treat time!', 'Wag wag!', 'Nice!', 'Bork!'];
 const BIG_CHEERS = ['ZOOMIES!', 'Micah Madness!', 'Who\u2019s a good player?', 'Bark-tastic!', 'Pawsome!'];
 
@@ -3568,7 +3570,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     callout(boardEl, 'Boss level!', 3, bossInfo.name.replace(/^\w/, (ch) => ch.toUpperCase()));
     sfx.warn();
     replay(bossEl, 'throw');
-  } else say(level.goals.map((g, i) => (i ? goalText(g).replace(/^\w/, (ch) => ch.toLowerCase()) : goalText(g))).join(', then ') + '.');
+  } else say(START_LINES[Math.floor(Math.random() * START_LINES.length)]); // the goal chips already say what to do
   armHint();
   if (level.id === 1 && !save.seen.includes('guide')) window.setTimeout(showGuide, 700);
   else if (newTool) {
