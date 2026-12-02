@@ -6,7 +6,7 @@
 // Built for older phones: every moving part is an HTML box animated with transform or
 // opacity only (no filters, no shadows), so the browser can slide them on the GPU without
 // repainting. The only SVG-internal animation is Micah's legs, a small area.
-import { backdropProps } from './scenery';
+import { backdropProps, isGreen, mixHex, surfaceOf } from './scenery';
 
 type Chase = 'butterfly' | 'ball' | 'crab' | 'squirrel' | 'yarn' | 'snowball' | 'frisbee' | 'balloon' | 'frog' | 'firefly' | 'leaf' | 'star' | 'bubble';
 type Weather = 'snow' | 'rain' | 'confetti' | 'leaves' | 'stars' | '';
@@ -182,8 +182,8 @@ function chaseSVG(c: Chase): string {
 // ───────────────────────────── sky and weather ─────────────────────────────
 
 /** A 120px tile as a CSS url(), safe inside a double-quoted style attribute. */
-const enc = (s: string, size = 120) =>
-  `url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'>${s}</svg>`)}&quot;)`;
+const enc = (s: string, size = 120, height = size) =>
+  `url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${height}'>${s}</svg>`)}&quot;)`;
 
 /** Speckles on the ground below the path, in the ground's own darker and lighter shades. */
 const groundTile = (dark: string, light: string) =>
@@ -217,7 +217,7 @@ const cloud = (c: string) =>
 
 function sky(look: Look): string {
   let s = '';
-  if (look.sun === 'sun') s += `<span class="bd-sun"></span>`;
+  if (look.sun === 'sun') s += `<span class="bd-sun"><span class="bd-rays"></span></span>`;
   if (look.sun === 'sunset') s += `<span class="bd-sun bd-sunset"></span>`;
   if (look.sun === 'moon') s += `<span class="bd-sun bd-moon"></span>`;
   if (look.cloud) {
@@ -233,7 +233,7 @@ function sky(look: Look): string {
 function hills(look: Look, zone: number): string {
   const h = look.horizon;
   if (h === 'mesa') return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V40 H30 L40 18 H96 L104 40 H190 L198 26 H232 L240 40 H300 L310 12 H372 L380 40 H400 V60 Z" fill="${look.far}"/><path d="M0 46 Q100 36 200 44 T400 42 V60 H0 Z" fill="${look.hill}"/></svg>`;
-  if (h === 'peaks') return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V40 L50 8 L90 36 L140 2 L200 38 L250 14 L300 34 L350 4 L400 30 V60 Z" fill="${look.far}"/><path d="M40 14.5 L50 8 L60 14 L54 13 L50 16 Z M130 8.5 L140 2 L152 9.5 L145 8 L140 12 Z M340 10.5 L350 4 L360 10 L354 9 L350 12 Z" fill="#fff"/><path d="M0 46 Q70 30 150 44 T300 40 T400 42 V60 H0 Z" fill="${look.hill}"/></svg>`;
+  if (h === 'peaks') return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V40 L50 8 L90 36 L140 2 L200 38 L250 14 L300 34 L350 4 L400 30 V60 Z" fill="${look.far}"/><path d="M40 14.5 L50 8 L60 14 L54 13 L50 16 Z M130 8.5 L140 2 L152 9.5 L145 8 L140 12 Z M340 10.5 L350 4 L360 10 L354 9 L350 12 Z" fill="#fff"/><path d="M0 46 Q70 30 150 44 T300 40 T400 42 V60 H0 Z" fill="${look.hill}"/>${ridgeTrees(look, 'peaks')}</svg>`;
   if (h === 'reef') return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V36 Q30 28 60 38 T140 34 T240 38 T330 32 T400 36 V60 Z" fill="${look.far}"/><path d="M30 60 V40 Q26 30 32 22 M70 60 V44 Q76 32 70 24 M180 60 V42 Q174 30 182 20 M300 60 V40 Q306 28 300 18 M360 60 V44 Q356 34 362 28" stroke="${look.hill}" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
   if (h === 'city') return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V34 H24 V20 H50 V30 H70 V14 H96 V36 H120 V24 H150 V40 H176 V18 H206 V30 H230 V10 H252 V32 H280 V22 H310 V38 H330 V16 H360 V30 H400 V60 Z" fill="${look.far}"/><path d="M0 48 H400 V60 H0 Z" fill="${look.hill}"/></svg>`;
   if (h === 'clouds') return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 V34 Q20 18 44 30 Q60 12 86 28 Q110 14 130 30 Q156 16 180 30 Q204 10 232 28 Q256 16 280 30 Q304 14 330 28 Q356 12 380 30 Q392 24 400 28 V60 Z" fill="${look.far}"/><path d="M0 60 V46 Q40 36 80 46 T160 44 T240 46 T320 42 T400 46 V60 Z" fill="${look.hill}"/></svg>`;
@@ -249,9 +249,152 @@ function hills(look: Look, zone: number): string {
   const far = zone === 2
     ? `<rect x="0" y="22" width="400" height="40" fill="${look.far}"/><path d="M0 24 q12 -5 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/>`
     : `<path d="M0 30 Q50 6 110 24 T230 18 T340 22 T400 16 V60 H0 Z" fill="${look.far}"/>`;
-  const near = zone === 2 ? '' : `<path d="M0 44 Q70 22 150 40 T300 34 T400 38 V60 H0 Z" fill="${look.hill}"/>`;
+  const near = zone === 2 ? '' : `<path d="M0 44 Q70 22 150 40 T300 34 T400 38 V60 H0 Z" fill="${look.hill}"/>${ridgeTrees(look, 'hills')}`;
   return `<svg class="bd-hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">${far}${near}</svg>`;
 }
+
+
+// ───────────────────────────── depth and detail ─────────────────────────────
+
+const rgb = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const lum = (c: string) => { const [r, g, bl] = rgb(c); return (0.299 * r + 0.587 * g + 0.114 * bl) / 255; };
+const isNight = (look: Look) => look.sun === 'moon' || lum(look.sky) < 0.3;
+
+/** The sky pales toward the horizon by day and glows a little at night, so it reads as distance, not a flat wall. */
+export function horizonColour(look: Look): string {
+  return isNight(look) ? mixHex(look.sky, look.far, 0.4) : mixHex(look.sky, '#ffffff', 0.38);
+}
+
+/** y on a chain of quadratic curves (T segments reflect the last control point), for planting trees on a ridge. */
+function ridgeY(start: [number, number], segs: [number, number][], firstCtl: [number, number], x: number): number {
+  let p0 = start, c = firstCtl;
+  for (const p1 of segs) {
+    if (x <= p1[0]) {
+      // Solve x(t) by bisection; curves here are monotonic in x.
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 18; i++) {
+        const t = (lo + hi) / 2, u = 1 - t;
+        if (u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0] < x) lo = t; else hi = t;
+      }
+      const t = (lo + hi) / 2, u = 1 - t;
+      return u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1];
+    }
+    c = [2 * p1[0] - c[0], 2 * p1[1] - c[1]];
+    p0 = p1;
+  }
+  return p0[1];
+}
+
+/** A row of small trees along the near hilltop: round ones, autumn ones or snowy pines to suit the area. */
+function ridgeTrees(look: Look, kind: 'hills' | 'peaks'): string {
+  const y = kind === 'hills'
+    ? (x: number) => ridgeY([0, 44], [[150, 40], [300, 34], [400, 38]], [70, 22], x)
+    : (x: number) => ridgeY([0, 46], [[150, 44], [300, 40], [400, 42]], [70, 30], x);
+  const snowy = look.weather === 'snow';
+  const pines = snowy || kind === 'peaks';
+  const autumn = look.weather === 'leaves';
+  const base = mixHex(look.hill, '#000000', 0.2);
+  // Snowy hills are near white, so their pines take a cool evergreen instead of a grey shade of the snow.
+  const pine = snowy ? mixHex('#2f6a58', look.hill, 0.3) : base;
+  const trunk = mixHex(snowy ? pine : base, '#000000', 0.35);
+  const spots: [number, number][] = [[14, 1], [34, 0.75], [112, 0.9], [176, 1.1], [196, 0.8], [272, 0.95], [356, 1], [378, 0.7]];
+  return spots.map(([x, s], i) => {
+    const top = y(x) + 3;
+    const leaf = autumn ? ['#d9541f', '#e8892f', '#c9733a'][i % 3] : base;
+    if (pines) {
+      const h = 13 * s, w = 5 * s;
+      return `<rect x="${x - 0.8}" y="${top - 2.5}" width="1.6" height="3" fill="${trunk}"/><path d="M${x} ${top - h} L${x + w} ${top - 2} H${x - w} Z" fill="${pine}"/>${snowy ? `<path d="M${x} ${top - h} L${x + w * 0.4} ${top - h * 0.6} H${x - w * 0.4} Z" fill="#fff"/>` : ''}`;
+    }
+    const r = 4.6 * s;
+    return `<rect x="${x - 0.8}" y="${top - r}" width="1.6" height="${r}" fill="${trunk}"/><circle cx="${x}" cy="${top - r * 1.3}" r="${r}" fill="${leaf}"/>`;
+  }).join('');
+}
+
+/** A paler, farther range behind the hills, so the land has three depths instead of two. */
+function distant(look: Look, zone: number): string {
+  const h = look.horizon;
+  const c = mixHex(look.far, horizonColour(look), 0.55);
+  let d = '';
+  if (!h && zone !== 2) d = 'M0 40 V24 Q30 10 60 20 Q90 6 130 18 Q170 4 210 16 Q250 8 290 18 Q330 2 370 14 Q390 10 400 16 V40 Z';
+  else if (h === 'peaks' || h === 'aurora') d = 'M0 40 V22 L30 8 L64 24 L104 4 L150 22 L196 10 L236 24 L280 2 L326 20 L366 8 L400 18 V40 Z';
+  else if (h === 'city') d = 'M0 40 V22 H14 V12 H26 V20 H44 V6 H52 V2 H56 V6 H62 V22 H88 V14 H110 V24 H136 V8 H156 V20 H184 V16 H200 V4 H214 V22 H246 V12 H262 V24 H290 V10 H312 V20 H340 V6 H348 V0 H352 V6 H360 V22 H384 V14 H400 V40 Z';
+  else if (h === 'mesa' || h === 'canyon') d = 'M0 40 V26 H40 L46 16 H90 L96 26 H170 L176 12 H236 L242 26 H320 L326 18 H372 L378 26 H400 V40 Z';
+  if (!d) return '';
+  return `<svg class="bd-haze" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="${c}"/></svg>`;
+}
+
+type Flyer = 'birds' | 'gulls' | 'shoot' | 'fish' | 'plane' | '';
+
+/** Something small crossing the sky now and then: birds, gulls by the water, a shooting star at night, fish under the sea. */
+export function flyerFor(look: Look, zone: number): Flyer {
+  if (look.horizon === 'reef') return 'fish';
+  if (look.horizon === 'wall' || look.weather === 'rain') return '';
+  if (isNight(look)) return 'shoot';
+  if (zone === 6 || zone === 28) return 'plane';
+  if (look.horizon === 'sea' || look.horizon === 'lake' || zone === 2) return 'gulls';
+  return 'birds';
+}
+
+function flyerHTML(kind: Flyer): string {
+  const bird = (x: number, y: number, c: string, s = 1) =>
+    `<g transform="translate(${x} ${y}) scale(${s})"><g class="bd-flap-w"><path d="M-7 -1 Q-3.5 -5 0 0 Q3.5 -5 7 -1" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
+  const fish = (x: number, y: number, c: string) =>
+    `<g transform="translate(${x} ${y})"><path d="M-7 0 Q0 -5 6 0 Q0 5 -7 0 Z M-7 0 L-11 -3.5 V3.5 Z" fill="${c}"/><circle cx="3" cy="-0.8" r=".9" fill="#12304a"/></g>`;
+  switch (kind) {
+    case 'birds':
+      return `<div class="bd-fly"><svg viewBox="-12 -14 64 30" width="64" height="30" aria-hidden="true">${bird(0, 0, '#2c3e50', 1)}${bird(16, -8, '#2c3e50', 0.8)}${bird(28, 4, '#2c3e50', 0.7)}</svg></div>`;
+    case 'gulls':
+      return `<div class="bd-fly"><svg viewBox="-12 -14 50 30" width="50" height="30" aria-hidden="true">${bird(0, 0, '#ffffff', 1.2)}${bird(22, -6, '#ffffff', 0.9)}</svg></div>`;
+    case 'fish':
+      return `<div class="bd-fly bd-swim"><svg viewBox="-12 -12 60 30" width="60" height="30" aria-hidden="true">${fish(30, 0, '#ffb347')}${fish(14, 8, '#ffc96b')}${fish(4, -4, '#ff9f3a')}</svg></div>`;
+    case 'shoot':
+      return `<div class="bd-shoot"><svg viewBox="-60 -6 70 12" width="70" height="12" aria-hidden="true"><path d="M-58 -1 L0 -2.4 L0 2.4 Z" fill="#fff3a0" opacity=".6"/><circle r="2.6" fill="#fff"/></svg></div>`;
+    case 'plane':
+      return `<div class="bd-fly bd-plane"><svg viewBox="-108 -14 140 28" width="140" height="28" aria-hidden="true">
+        <path d="M-40 0 H-8" stroke="#5b6b7a" stroke-width="1"/>
+        <path d="M-104 -8 H-40 V8 H-104 L-99 0 Z" fill="#fff" stroke="#e0302a" stroke-width="1.4"/>
+        <text x="-71" y="3.6" text-anchor="middle" font-size="9.5" font-weight="800" fill="#e0302a" style="font-family:var(--font-display),sans-serif">GO MICAH!</text>
+        <path d="M-8 -2 L-12 -11 H-6 L0 -3 Z" fill="#b8241f"/>
+        <path d="M-8 -3 H16 Q25 -3 25 1 Q25 4 17 4 H-8 Z" fill="#e0302a"/>
+        <ellipse cx="7" cy="1.6" rx="8" ry="2.2" fill="#b8241f"/>
+        <path d="M14 -3 Q17 -7 21 -3 Z" fill="#bfe3f5"/>
+        <ellipse cx="26.5" cy="0.5" rx="1.1" ry="6.5" fill="#5b6b7a" opacity=".55"/></svg></div>`;
+    default:
+      return '';
+  }
+}
+
+/** The running path's surface, matching the map's trail for the area: planks, paving, stepping stones, a rug, or paw prints and pebbles. */
+const pathTile = (path: string, surface: ReturnType<typeof surfaceOf>) => {
+  const c = mixHex(path, '#000000', 0.16), l = mixHex(path, '#ffffff', 0.45);
+  switch (surface) {
+    case 'planks':
+      return enc(`<path d='M5.5 0 V20' stroke='${mixHex(path, '#000000', 0.18)}' stroke-width='1.2'/>`, 11, 20);
+    case 'slabs':
+      return enc(`<path d='M15 0 V20 M0 10 H30 M30 0 V10' stroke='${c}' stroke-width='1.2'/>`, 32, 20);
+    case 'stones':
+      return enc(`<ellipse cx='8' cy='8' rx='6' ry='4' fill='${l}' stroke='${c}'/><ellipse cx='24' cy='12' rx='6' ry='4' fill='${l}' stroke='${c}'/>`, 32, 20);
+    case 'rug':
+      return enc(`<path d='M0 4 H40 M0 16 H40' stroke='${mixHex(path, '#000000', 0.2)}' stroke-width='1.2' stroke-dasharray='3 2.5'/>`, 40, 20);
+    default: {
+      // Micah's own paw prints, toes pointing the way she runs, with a pebble or two.
+      const paw = (x: number, y: number) => `<circle cx='${x}' cy='${y}' r='2.3'/><circle cx='${x + 2.6}' cy='${y - 2.6}' r='.95'/><circle cx='${x + 3.9}' cy='${y - 0.9}' r='.95'/><circle cx='${x + 3.9}' cy='${y + 0.9}' r='.95'/><circle cx='${x + 2.6}' cy='${y + 2.6}' r='.95'/>`;
+      const ink = surface === 'snow' ? '#8fb3cc' : mixHex(path, '#000000', 0.24);
+      return enc(`<g fill='${ink}' opacity='.8'>${paw(10, 7)}${paw(34, 13)}</g><ellipse cx='52' cy='6' rx='2.2' ry='1.3' fill='${c}'/><circle cx='60' cy='15' r='.9' fill='${l}'/>`, 64, 20);
+    }
+  }
+};
+
+/** A fringe in front of the path: grass on green ground, small stones anywhere else. */
+const foreTile = (ground: string, speck: string) => {
+  const c = mixHex(ground, '#000000', 0.22);
+  // A wide tile with uneven clumps, so the fringe never reads as a repeating pattern.
+  if (isGreen(ground)) {
+    const clump = (x: number, h: number) => `M${x} 14 q1 -${h} -2 -${h + 3} M${x + 4} 14 q0 -${h + 1} 3 -${h + 4} M${x + 8} 14 q0 -${h - 2} 2 -${h}`;
+    return enc(`<path d='${clump(6, 7)} ${clump(41, 4)} ${clump(58, 8)} ${clump(104, 5)} ${clump(139, 7)}' stroke='${c}' stroke-width='2' fill='none' stroke-linecap='round'/>`, 160, 14);
+  }
+  return enc(`<ellipse cx='12' cy='10' rx='3' ry='2' fill='${c}'/><ellipse cx='19' cy='12' rx='1.6' ry='1.1' fill='${c}'/><ellipse cx='64' cy='11' rx='2' ry='1.4' fill='${speck}'/><ellipse cx='111' cy='9' rx='2.8' ry='1.8' fill='${c}'/><ellipse cx='138' cy='12' rx='1.4' ry='1' fill='${speck}'/>`, 160, 14);
+};
 
 /** The whole backdrop for a level in `zone`. Goes first inside the game screen. */
 export function backdropHTML(zone: number): string {
@@ -262,13 +405,16 @@ export function backdropHTML(zone: number): string {
     .map((svg, i) => `<svg class="bd-prop" style="left:${xs[i]}%" viewBox="-50 -90 100 92" width="80" height="74" aria-hidden="true">${svg}</svg>`)
     .join('');
   const chase = CHASE[look.chase];
-  return `<div class="backdrop" aria-hidden="true" style="--sky:${look.sky};--ground:${look.ground};--path:${look.path}">
+  return `<div class="backdrop" aria-hidden="true" style="--sky:${look.sky};--sky2:${horizonColour(look)};--ground:${look.ground};--path:${look.path}">
     ${sky(look)}
+    ${flyerHTML(flyerFor(look, zone))}
     <div class="bd-land">
+      ${distant(look, zone)}
       ${hills(look, zone)}
       <div class="bd-ground" style="background-image:${groundTile(...look.speck)}"></div>
       <div class="bd-props">${back}</div>
-      <div class="bd-path"></div>
+      <div class="bd-path" style="background-image:${pathTile(look.path, surfaceOf(zone))}"></div>
+      <div class="bd-fore" style="background-image:${foreTile(look.ground, look.speck[0])}"></div>
       <svg class="bd-hurdle" viewBox="-30 -40 60 42" width="54" height="38" aria-hidden="true">${props.hurdle}</svg>
       <div class="bd-track bd-lead"><div class="bd-face"><div class="bd-chase${chase.air ? ' air' : ''}">${chaseSVG(look.chase)}</div></div></div>
       <div class="bd-track"><div class="bd-face"><span class="bd-shadow"></span><div class="bd-hop">${runnerSVG(look.outfit)}</div></div></div>

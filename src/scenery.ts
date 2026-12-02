@@ -29,6 +29,14 @@ function rng(seed: number) {
   };
 }
 type R = () => number;
+
+const rgbOf = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+/** Blends two #rrggbb colours: t = 0 gives a, 1 gives b. */
+export const mixHex = (a: string, b: string, t: number): string => {
+  const x = rgbOf(a), y = rgbOf(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+export const isGreen = (c: string) => { const [r, g, b] = rgbOf(c); return g > r + 8 && g > b; };
 const pick = <T,>(r: R, a: T[]): T => a[Math.floor(r() * a.length)];
 const f = (n: number) => Math.round(n * 10) / 10;
 const shadow = (rx: number, o = 0.18) => `<ellipse cx="0" cy="0" rx="${rx}" ry="${f(rx * 0.28)}" fill="#000" opacity="${o}"/>`;
@@ -2052,6 +2060,112 @@ export function pathD(nodes: Pt[]): string {
   return d;
 }
 
+
+// ───────────────────────────── the trail's surface ─────────────────────────────
+
+type Surface = 'paws' | 'snow' | 'planks' | 'slabs' | 'stones' | 'rug';
+/** What the walking path is made of in each area: a boardwalk by the water, paving in town, a rug indoors, Micah's paw prints everywhere else. */
+const SURFACE: Record<number, Surface> = {
+  2: 'planks', 15: 'planks', 29: 'planks', 43: 'planks', 44: 'planks', 46: 'planks',
+  12: 'slabs', 13: 'slabs', 14: 'slabs', 25: 'slabs', 37: 'slabs',
+  26: 'stones', 31: 'stones', 42: 'stones',
+  5: 'snow', 33: 'snow',
+  34: 'rug', 35: 'rug', 48: 'rug',
+};
+export const surfaceOf = (zone: number): Surface => SURFACE[zone] ?? 'paws';
+
+const circ = (x: number, y: number, r: number) => `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${f(2 * r)} 0a${r} ${r} 0 1 0 ${f(-2 * r)} 0`;
+
+/**
+ * Detail along the walking path, one batched <path> per area and kind so the long map stays a
+ * handful of elements: the surface (paw prints, planks, paving, stepping stones, rug stitching)
+ * and little stones and grass tufts nudging its edges.
+ */
+function trailDetail(s: SceneInput, line: Pt[]): string {
+  const { bands } = s;
+  const zoneAt = (y: number) => { for (let i = 0; i < bands.length; i++) if (y >= bands[i].top && y < bands[i].bottom) return i; return bands.length - 1; };
+  // Walk the path by distance, from level 1 upward.
+  const seg: { a: Pt; b: Pt; len: number }[] = [];
+  for (let i = 1; i < line.length; i++) seg.push({ a: line[i - 1], b: line[i], len: Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y) });
+  const along = (step: number, start: number, fn: (p: Pt, fx: number, fy: number, k: number) => void) => {
+    let si = 0, used = 0, k = 0;
+    for (let d = start; ; d += step, k++) {
+      while (si < seg.length && used + seg[si].len < d) used += seg[si++].len;
+      if (si >= seg.length) return;
+      const g = seg[si], t = g.len ? (d - used) / g.len : 0;
+      fn({ x: g.a.x + (g.b.x - g.a.x) * t, y: g.a.y + (g.b.y - g.a.y) * t }, (g.b.x - g.a.x) / (g.len || 1), (g.b.y - g.a.y) / (g.len || 1), k);
+    }
+  };
+  const marks = new Map<string, string>(); // `${zone}|${kind}` -> path data
+  const add = (zone: number, kind: string, d: string) => { const key = `${zone}|${kind}`; marks.set(key, (marks.get(key) ?? '') + d); };
+  // Local (sideways, forward) to map coordinates. Forward is the way Micah walks: up the map.
+  const at = (p: Pt, fx: number, fy: number, side: number, fwd: number): Pt => ({ x: p.x - fy * side + fx * fwd, y: p.y + fx * side + fy * fwd });
+
+  along(24, 14, (p, fx, fy, k) => {
+    const z = zoneAt(p.y), kind = surfaceOf(z);
+    if (kind !== 'paws' && kind !== 'snow') return;
+    const c = at(p, fx, fy, k % 2 ? 3.6 : -3.6, 0);
+    // Dots drawn as zero-length round-capped strokes: about a third of the bytes of circle arcs.
+    add(z, `${kind}-pad`, `M${f(c.x)} ${f(c.y)}h0`);
+    let d = '';
+    for (const [sx, sy] of [[-3.1, 2.7], [-1.1, 4.3], [1.1, 4.3], [3.1, 2.7]]) { const q = at(c, fx, fy, sx, sy); d += `M${f(q.x)} ${f(q.y)}h0`; }
+    add(z, `${kind}-toe`, d);
+  });
+  along(6.5, 3, (p, fx, fy) => {
+    const z = zoneAt(p.y); if (surfaceOf(z) !== 'planks') return;
+    const a = at(p, fx, fy, -11, 0), b = at(p, fx, fy, 11, 0);
+    add(z, 'planks', `M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}`);
+  });
+  along(15, 6, (p, fx, fy) => {
+    const z = zoneAt(p.y); if (surfaceOf(z) !== 'slabs') return;
+    const a = at(p, fx, fy, -11, 0), b = at(p, fx, fy, 11, 0);
+    add(z, 'slabs', `M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}`);
+  });
+  along(14, 7, (p, fx, fy, k) => {
+    const z = zoneAt(p.y); if (surfaceOf(z) !== 'stones') return;
+    const c = at(p, fx, fy, k % 2 ? 4.2 : -4.2, 0);
+    add(z, 'stones', circ(c.x, c.y, 4.4));
+  });
+  along(4, 0, (p, fx, fy, k) => {
+    const z = zoneAt(p.y); if (surfaceOf(z) !== 'rug') return;
+    for (const side of [-8.5, 8.5]) { const q = at(p, fx, fy, side, 0); add(z, `rug${side}`, `${k ? 'L' : 'M'}${f(q.x)} ${f(q.y)}`); }
+  });
+  // Edges: a stone or a tuft of grass every so often, on alternating sides, in each area's own colours.
+  const r = rng(7331 + Math.round(s.width));
+  along(22, 9, (p, fx, fy) => {
+    if (r() < 0.4) return;
+    const z = zoneAt(p.y), t = THEMES[z % THEMES.length], kind = surfaceOf(z);
+    if (kind === 'rug') return;
+    const side = r() < 0.5 ? -1 : 1;
+    if (isGreen(t.ground) && r() < 0.65) {
+      const q = at(p, fx, fy, side * (13.5 + r() * 2), 0);
+      const h = 4 + r() * 3;
+      add(z, 'tuft', `M${f(q.x - 3)} ${f(q.y + 1)}q.5 -${f(h * 0.7)} -1.5 -${f(h)}M${f(q.x)} ${f(q.y + 1)}q0 -${f(h)} 1.5 -${f(h + 2)}M${f(q.x + 3)} ${f(q.y + 1)}q0 -${f(h * 0.6)} 2 -${f(h * 0.8)}`);
+    } else {
+      const q = at(p, fx, fy, side * (12.5 + r() * 2.5), 0);
+      add(z, 'pebble', circ(q.x, q.y, f(1.4 + r() * 1.3)));
+    }
+  });
+
+  let out = '';
+  for (const [key, d] of marks) {
+    const [zs, kind] = key.split('|');
+    const t = THEMES[Number(zs) % THEMES.length];
+    const edge = t.edge, dark = mixHex(t.ground, '#000000', 0.25);
+    if (kind.endsWith('-pad') || kind.endsWith('-toe')) {
+      const ink = kind.startsWith('snow') ? '#8fb3cc' : edge;
+      out += `<path d="${d}" stroke="${ink}" stroke-width="${kind.endsWith('-pad') ? 5.2 : 2.2}" stroke-linecap="round" opacity="${kind.startsWith('snow') ? 0.55 : 0.5}"/>`;
+    }
+    else if (kind === 'planks') out += `<path d="${d}" stroke="${edge}" stroke-width="1.3" opacity=".6"/>`;
+    else if (kind === 'slabs') out += `<path d="${d}" stroke="${edge}" stroke-width="1.6" opacity=".5"/>`;
+    else if (kind === 'stones') out += `<path d="${d}" fill="${mixHex(t.path, '#ffffff', 0.45)}" stroke="${edge}" stroke-width="1" stroke-opacity=".5"/>`;
+    else if (kind.startsWith('rug')) out += `<path d="${d}" fill="none" stroke="${mixHex(t.path, '#ffffff', 0.55)}" stroke-width="1.3" stroke-dasharray="3 2.5" opacity=".9"/>`;
+    else if (kind === 'tuft') out += `<path d="${d}" fill="none" stroke="${dark}" stroke-width="1.7" stroke-linecap="round"/>`;
+    else if (kind === 'pebble') out += `<path d="${d}" fill="${mixHex(t.edge, '#000000', 0.1)}" opacity=".75"/>`;
+  }
+  return out;
+}
+
 /** One SVG per area (so off-screen areas can pause their animations), stacked so each wavy edge overlaps the area above. */
 export function sceneryHTML(s: SceneInput): string {
   const { width: w, nodes, bands } = s;
@@ -2082,6 +2196,12 @@ export function sceneryHTML(s: SceneInput): string {
     } else ground += ` H${w}`;
     ground += ` V${b.bottom} Z`;
     let svg = `<path d="${ground}" fill="${t.ground}"/>`;
+    // A soft darker rim just under the wavy edge, so each area reads as a rise in the land.
+    if (zi < bands.length - 1) {
+      let rim = `M0 ${b.top + 4}`;
+      for (let x = 0; x < w; x += 40) rim += ` Q${x + 20} ${b.top - 14 + (x / 40) % 2 * 6} ${Math.min(x + 40, w)} ${b.top + 2}`;
+      svg += `<path d="${rim}" fill="none" stroke="${mixHex(t.ground, '#000000', 0.12)}" stroke-width="5" transform="translate(0 4.5)" opacity=".7"/>`;
+    }
     for (let i = 0; i < 5; i++) {
       const rx = 40 + r() * 70;
       svg += `<ellipse cx="${f(r() * w)}" cy="${f(b.top + 30 + r() * (b.bottom - b.top - 60))}" rx="${f(rx)}" ry="${f(rx * 0.45)}" fill="${i % 2 ? t.light : t.dark}" opacity=".7"/>`;
@@ -2136,7 +2256,7 @@ export function sceneryHTML(s: SceneInput): string {
     layers.unshift(`<svg class="zone-layer" data-zone="${zi}" viewBox="0 ${top} ${w} ${b.bottom - top}" style="top:${top}px;height:${b.bottom - top}px" preserveAspectRatio="none">${svg}</svg>`);
   });
 
-  // The walking path: a trail coloured to match each area, with a dotted centre line.
+  // The walking path: a trail coloured to match each area, with its own surface (see trailDetail).
   const stops = bands.flatMap((b, zi) => {
     const t = THEMES[zi % THEMES.length];
     const a = Math.round((b.bottom / s.height) * 1e4) / 1e4, z = Math.round((b.top / s.height) * 1e4) / 1e4;
@@ -2151,7 +2271,8 @@ export function sceneryHTML(s: SceneInput): string {
     <path d="${d}" fill="none" stroke="#0002" stroke-width="32" stroke-linecap="round" transform="translate(0 3)"/>
     <path d="${d}" fill="none" stroke="url(#trail-edge)" stroke-width="30" stroke-linecap="round"/>
     <path d="${d}" fill="none" stroke="url(#trail-fill)" stroke-width="23" stroke-linecap="round"/>
-    <path d="${d}" fill="none" stroke="url(#trail-edge)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 16" opacity=".55"/>
+    <path d="${d}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".22" transform="translate(-4 -1)"/>
+    ${trailDetail(s, path)}
   </svg>`;
 
   return layers.join('') + pathSvg;
