@@ -82,6 +82,7 @@ import {
 import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
+import { chaseText, finishChase } from './squirrel';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
 import { YOSHI_YARD } from './yoshi';
 import { runLaunch } from './launch';
@@ -965,6 +966,18 @@ function showYard(): void {
       haptic.tick();
       toast(arkLines[arkLine++ % arkLines.length]);
     },
+    onSquirrelSpotted: () => {
+      if ((save.tally.squirrels ?? 0) < 3) toast('Squirrel! Tap it!');
+    },
+    onBoop: () => haptic.tick(),
+    onSquirrel: (boops) => {
+      const pay = finishChase(save, boops);
+      const tags = awardBadges(save);
+      persist(save);
+      if (pay) sfx.coin();
+      toast(pay ? `${icon('biscuit', 'biscuit-icon')} ${chaseText(boops)}` : chaseText(boops));
+      if (tags.length) window.setTimeout(() => celebrate(tags), 1400);
+    },
     onItem: (id) => {
       if (id === 'shelf') {
         const n = ateList().length;
@@ -990,7 +1003,7 @@ function showYard(): void {
       if (first && shelf) shelf.innerHTML = museum(ateList());
       if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
     },
-  }, { area: area.id, time, snowy, layout: save.layout });
+  }, { area: area.id, time, snowy, layout: save.layout, squirrelSoon: new URLSearchParams(location.search).has('squirrel') });
   const snowCanvas = screen.querySelector<HTMLCanvasElement>('.yard-snow');
   if (snowCanvas) {
     const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!, season === 'fall' ? 'leaves' : season === 'spring' ? 'petals' : 'snow');
