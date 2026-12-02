@@ -92,6 +92,7 @@ import { canVibrate, haptic, setHaptics } from './haptics';
 import { shareCard } from './share';
 import { FRAMES, canSharePhoto, captionsFor, defaultFrame, framePhoto, savePhoto, snapScene, type PhotoFrame } from './photo';
 import { cleanCode, download, newCode, prettyCode, progressOf, startAutoSync, upload, validCode, whenCloudIsNewer } from './cloud';
+import { DAILY_BISCUITS, STAGE_BISCUITS, claimDailyWalk, claimStage, dailyLevel, dailyStreak, dailyWonToday, endWalk, endlessLevel, endlessStage, isDailyLevel, isEndlessLevel, puzzlesOpen, stageRate, startWalk } from './puzzles';
 import { STAMPS_FOR_COAT, WEEKLY_BISCUITS, WEEKLY_ID, claimWeekly, weeklyLevel, weeklyOpen, weeklyWonThisWeek } from './weekly';
 import { STICKERS, freshStickers, markStickersSeen, stickerEarned, stickerHint, stickersEarned, type Sticker } from './stickers';
 import { startSnow } from './snow';
@@ -170,12 +171,21 @@ const ADVENT_PREVIEW: number | boolean = (() => {
     return WINTER_PREVIEW;
   }
 })();
+/** ?endless in the address opens the Daily and Endless Walks before the map is finished. */
+const WALKS_PREVIEW = (() => {
+  try {
+    return new URLSearchParams(location.search).has('endless');
+  } catch {
+    return false;
+  }
+})();
+const walksOpen = () => puzzlesOpen(save.stars, WALKS_PREVIEW);
 // Micah's Winter: the map and the Yard play the holiday track.
 setHolidayMusic(winterSnowing(new Date(), WINTER_PREVIEW));
 /** Weekly and winter levels sit outside the map. */
-const isSpecial = (lv: Level) => lv.id === WEEKLY_ID || isWinterLevel(lv) || isArkLevel(lv);
+const isSpecial = (lv: Level) => lv.id === WEEKLY_ID || isDailyLevel(lv) || isEndlessLevel(lv) || isWinterLevel(lv) || isArkLevel(lv);
 const levelTitle = (lv: Level) =>
-  lv.id === WEEKLY_ID ? 'Weekly Walk' : isWinterLevel(lv) ? `Winter ${winterNumber(lv)}` : isArkLevel(lv) ? `Noah\u2019s Ark ${arkNumber(lv)}` : `Level ${lv.id}`;
+  lv.id === WEEKLY_ID ? 'Weekly Walk' : isDailyLevel(lv) ? 'Daily Walk' : isEndlessLevel(lv) ? `Stage ${endlessStage(lv)}` : isWinterLevel(lv) ? `Winter ${winterNumber(lv)}` : isArkLevel(lv) ? `Noah\u2019s Ark ${arkNumber(lv)}` : `Level ${lv.id}`;
 
 /** Set while a winter level is on screen: mud is drawn and described as snow. */
 let snowy = false;
@@ -359,7 +369,7 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
               </button>`;
           }).join('')}
           <div class="map-end" style="top:${nodePos(LEVELS.length - 1).y - 196}px">
-            ${save.stars[LEVELS.length] ? `<button class="map-end-sign done" data-act="finale"><b>You finished!</b><small>Tap to see Micah\u2019s big finish</small></button>` : `<div class="map-end-sign"><b>More adventures</b><small>coming soon</small></div>`}
+            ${save.stars[LEVELS.length] ? `<button class="map-end-sign done" data-act="finale"><b>You finished!</b><small>Tap to see Micah\u2019s big finish</small></button>` : `<div class="map-end-sign"><b>Finish line</b><small>Daily &amp; Endless Walks wait here</small></div>`}
           </div>
           <button class="map-micah" aria-label="Micah">${micahImg('micah-idle')}</button>
         </div>
@@ -374,6 +384,10 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
           </div>`
         : ''}
       ${eventTray([
+        walksOpen() && {
+          cls: 'walks-chip', act: 'walks', done: dailyWonToday(save) && !save.walks.stage, icon: WALK_ICON, name: 'Daily & Endless', short: 'Endless',
+          note: dailyWonToday(save) ? (save.walks.best ? `Best stage ${save.walks.best}` : 'Try the Endless Walk') : 'Today\u2019s walk is ready',
+        },
         weeklyOpen(save) && Object.keys(save.stars).length > 0 && {
           cls: 'weekly-chip', act: 'weekly', done: weeklyWonThisWeek(save), icon: UI.paw, name: 'Weekly Walk', short: 'Weekly',
           note: weeklyWonThisWeek(save) ? 'Done. New one Monday' : 'New this week',
@@ -401,6 +415,7 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
   screen.querySelector('[data-act="yard"]')!.addEventListener('click', () => showYard());
   screen.querySelector('[data-act="finale"]')?.addEventListener('click', () => showFinale());
   screen.querySelector('[data-act="weekly"]')?.addEventListener('click', () => showWeekly());
+  screen.querySelector('[data-act="walks"]')?.addEventListener('click', () => showWalks());
   screen.querySelector('[data-act="winter"]')?.addEventListener('click', () => showWinter());
   screen.querySelector('[data-act="ark"]')?.addEventListener('click', () => showArk());
   screen.querySelector('[data-act="daily"]')!.addEventListener('click', () => showDaily());
@@ -1235,7 +1250,7 @@ function showLevelIntro(level: Level): void {
     `
     <div class="modal-head">
       ${micahImg('modal-avatar micah-idle')}
-      <div><p class="eyebrow">${isWinterLevel(level) ? 'Micah\u2019s Winter' : isArkLevel(level) ? 'Noah\u2019s Ark' : zone.name}${level.merge ? ' \u00b7 Merge level' : ''}</p><h2>${levelTitle(level)}</h2></div>
+      <div><p class="eyebrow">${isWinterLevel(level) ? 'Micah\u2019s Winter' : isArkLevel(level) ? 'Noah\u2019s Ark' : isDailyLevel(level) ? dailyDate() : isEndlessLevel(level) ? 'Endless Walk' : zone.name}${level.merge ? ' \u00b7 Merge level' : ''}</p><h2>${levelTitle(level)}</h2></div>
       <button class="close" aria-label="Close">${UI.close}</button>
     </div>
     <section>
@@ -1258,7 +1273,7 @@ function showLevelIntro(level: Level): void {
         .join('')}
       </div>
     </section>
-    <button class="btn play">${level.id === WEEKLY_ID ? 'Start the walk' : isArkLevel(level) ? `Start ${levelTitle(level)}` : `Start ${levelTitle(level).toLowerCase()}`}</button>`,
+    <button class="btn play">${level.id === WEEKLY_ID || isDailyLevel(level) ? 'Start the walk' : isArkLevel(level) ? `Start ${levelTitle(level)}` : `Start ${levelTitle(level).toLowerCase()}`}</button>`,
     () => {},
   );
   m.querySelector('.close')!.addEventListener('click', () => m.remove());
@@ -1700,6 +1715,51 @@ function showWeekly(): void {
   m.querySelector('[data-act="go"]')!.addEventListener('click', () => (m.remove(), showLevelIntro(lv)));
 }
 
+// ───────────────────────────── Daily and Endless Walks ─────────────────────────────
+
+/** A little signpost: the Daily and Endless Walks. */
+const WALK_ICON = `<svg class="walk-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="6" width="3" height="24" rx="1.5" fill="#7a4f25"/><path d="M5 7h17l4 4-4 4H5z" fill="#ffd23f" stroke="#173a52" stroke-width="2" stroke-linejoin="round"/><path d="M27 16H10l-4 4 4 4h17z" fill="#fff" stroke="#173a52" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="11" r="1.6" fill="#e8352f"/><circle cx="15" cy="11" r="1.6" fill="#e8352f"/><circle cx="20" cy="20" r="1.6" fill="#e8352f"/><circle cx="16" cy="20" r="1.6" fill="#e8352f"/></svg>`;
+const dailyDate = (now = new Date()) => now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+
+/** After the map: today's puzzle, and the Endless Walk. */
+function showWalks(): void {
+  const today = dailyLevel();
+  if (today.boss) bossNow = today.boss.who;
+  const won = dailyWonToday(save);
+  const streak = dailyStreak(save);
+  const stage = save.walks.stage;
+  const m = modal(`
+    <div class="modal-head">
+      ${micahImg('modal-avatar micah-idle')}
+      <div><p class="eyebrow">After the map</p><h2>Daily &amp; Endless</h2></div>
+      <button class="close" aria-label="Close">${UI.close}</button>
+    </div>
+    <section class="walk-card daily-card">
+      <div class="walk-top"><h3>Daily Walk</h3><small>${dailyDate()}</small></div>
+      <ul class="walk-goals" aria-label="Today\u2019s goals">${today.goals.map((g) => `<li>${goalIcon(g)}</li>`).join('')}<li class="walk-moves"><b>${today.moves}</b><small>moves</small></li></ul>
+      <p class="walk-note">${won ? 'Done today. New one tomorrow.' : `New every day. Win ${icon('biscuit', 'biscuit-icon')}<b>${DAILY_BISCUITS}</b>`}${streak ? ` <span class="walk-streak">${streak} day streak</span>` : ''}</p>
+      <button class="btn ${won ? 'secondary' : ''}" data-act="daily-go">${won ? 'Play it again' : 'Play today\u2019s walk'}</button>
+    </section>
+    <section class="walk-card endless-card">
+      <div class="walk-top"><h3>Endless Walk</h3>${save.walks.best ? `<small>Best: stage ${save.walks.best}</small>` : ''}</div>
+      <p class="walk-note">New puzzles until you run out of moves. ${icon('biscuit', 'biscuit-icon')}<b>${STAGE_BISCUITS}</b> a stage.</p>
+      <div class="pair">
+        <button class="btn" data-act="walk-go">${stage ? `Go on: stage ${stage}` : 'Start walking'}</button>
+        ${stage ? '<button class="btn secondary" data-act="walk-new">New walk</button>' : ''}
+      </div>
+    </section>`, () => {});
+  m.querySelector('.close')!.addEventListener('click', () => m.remove());
+  m.querySelector('[data-act="daily-go"]')!.addEventListener('click', () => (m.remove(), showLevelIntro(today)));
+  const go = (fresh: boolean) => {
+    if (fresh || !save.walks.stage) startWalk(save);
+    persist(save);
+    m.remove();
+    showLevelIntro(endlessLevel(save.walks.seed, save.walks.stage));
+  };
+  m.querySelector('[data-act="walk-go"]')!.addEventListener('click', () => go(false));
+  m.querySelector('[data-act="walk-new"]')?.addEventListener('click', () => go(true));
+}
+
 // ───────────────────────────── Micah's Winter ─────────────────────────────
 
 function showWinter(): void {
@@ -1965,7 +2025,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       ${backdropHTML(level.zone)}
       <header class="hud">
         <button class="round-btn back" aria-label="Back to map">${UI.back}</button>
-        <div class="stat"><small>${level.id === WEEKLY_ID ? 'Weekly' : isWinterLevel(level) ? 'Winter' : isArkLevel(level) ? 'Ark' : 'Level'}</small><b>${level.id === WEEKLY_ID ? UI.paw : isWinterLevel(level) ? winterNumber(level) : isArkLevel(level) ? arkNumber(level) : level.id}</b></div>
+        <div class="stat"><small>${level.id === WEEKLY_ID ? 'Weekly' : isDailyLevel(level) ? 'Daily' : isEndlessLevel(level) ? 'Stage' : isWinterLevel(level) ? 'Winter' : isArkLevel(level) ? 'Ark' : 'Level'}</small><b>${level.id === WEEKLY_ID ? UI.paw : isDailyLevel(level) ? UI.paw : isEndlessLevel(level) ? endlessStage(level) : isWinterLevel(level) ? winterNumber(level) : isArkLevel(level) ? arkNumber(level) : level.id}</b></div>
         <div class="stat moves"><small>Moves</small><b class="moves-val">${moves}</b></div>
         <div class="stat score"><div class="score-line"><small>Score</small><b class="score-val">0</b></div>
           <div class="star-bar"><div class="star-fill"></div>${level.stars
@@ -3170,6 +3230,82 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       );
       return;
     }
+    if (won && isDailyLevel(level)) {
+      const stars = level.stars.filter((s) => score >= s).length || 1;
+      save.winStreak = streakAtStart + 1;
+      bump(save, 'wins');
+      save.tally.bestStreak = Math.max(save.tally.bestStreak ?? 0, save.winStreak);
+      const prize = claimDailyWalk(save);
+      const tags = awardBadges(save);
+      persist(save);
+      setTimeout(() => celebrate(tags), 1400);
+      confettiRain(stars * 18 + 10);
+      for (let st = 1; st <= stars; st++) setTimeout(() => sfx.star(st), 300 + st * 200);
+      const m = modal(`
+        <div class="modal-head">
+          ${micahImg('modal-avatar cheer')}
+          <div><p class="eyebrow">${dailyDate()}</p><h2>Daily Walk done!</h2></div>
+          <button class="round-btn share-btn" aria-label="Share this win">${UI.share}</button>
+        </div>
+        <div class="result-stars" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((s) => `<i class="${s <= stars ? 'on' : ''}" style="animation-delay:${s * 0.2}s">${UI.star}</i>`).join('')}</div>
+        <dl class="stat-rows">
+          <dt>Score</dt><dd>${score.toLocaleString()}</dd>
+          <dt>Day streak</dt><dd>${dailyStreak(save)}</dd>
+          ${prize ? `<dt>Biscuits earned</dt><dd>${icon('biscuit', 'biscuit-icon')}${prize.biscuits}</dd>` : ''}
+        </dl>
+        <p class="notice">${prize ? 'A new walk is waiting tomorrow.' : 'Today\u2019s prize is already yours. New walk tomorrow.'}</p>
+        <div class="actions">
+          <button class="btn endless">Try the Endless Walk</button>
+          <div class="pair">
+            <button class="btn secondary to-map">Back to map</button>
+            <button class="btn secondary replay">Play again</button>
+          </div>
+        </div>`);
+      m.querySelectorAll<HTMLElement>('.result-stars i.on').forEach((st, i) => setTimeout(() => confetti(st, 50, 50, 14, 2.5), 380 + i * 200));
+      m.querySelector('.replay')!.addEventListener('click', () => (m.remove(), showLevelIntro(level)));
+      m.querySelector('.to-map')!.addEventListener('click', () => (m.remove(), showMap()));
+      m.querySelector('.endless')!.addEventListener('click', () => (m.remove(), showMap(), showWalks()));
+      m.querySelector('.share-btn')!.addEventListener('click', () =>
+        shareWin({ title: 'Daily Walk done', subtitle: dailyDate(), stars, lines: [['Score', score.toLocaleString()], ['Day streak', String(dailyStreak(save))], ['Win streak', String(save.winStreak)]] }),
+      );
+      return;
+    }
+    if (won && isEndlessLevel(level)) {
+      const n = endlessStage(level);
+      save.winStreak = streakAtStart + 1;
+      bump(save, 'wins');
+      save.tally.bestStreak = Math.max(save.tally.bestStreak ?? 0, save.winStreak);
+      // Only the stage the walk is on moves it forward (not a replay from an old screen).
+      const prize = save.walks.stage === n ? claimStage(save, n) : null;
+      const tags = awardBadges(save);
+      persist(save);
+      setTimeout(() => celebrate(tags), 1400);
+      confettiRain(prize?.best ? 50 : 24);
+      setTimeout(() => sfx.popper(), 250);
+      const nextUp = stageRate(n + 1) < stageRate(n);
+      const m = modal(`
+        <div class="modal-head">
+          ${micahImg('modal-avatar cheer')}
+          <div><p class="eyebrow">Endless Walk</p><h2>Stage ${n} cleared</h2></div>
+          <button class="round-btn share-btn" aria-label="Share this win">${UI.share}</button>
+        </div>
+        <dl class="stat-rows">
+          <dt>Score</dt><dd>${score.toLocaleString()}</dd>
+          <dt>Best stage</dt><dd>${save.walks.best}${prize?.best ? ' <span class="walk-streak">New best!</span>' : ''}</dd>
+          ${prize ? `<dt>Biscuits earned</dt><dd>${icon('biscuit', 'biscuit-icon')}${prize.biscuits}</dd>` : ''}
+        </dl>
+        ${nextUp ? '<p class="notice">The walk gets a little harder from here.</p>' : ''}
+        <div class="actions">
+          ${save.walks.stage ? `<button class="btn next">Stage ${save.walks.stage}</button>` : ''}
+          <button class="btn secondary to-map">Back to map</button>
+        </div>`);
+      m.querySelector('.to-map')!.addEventListener('click', () => (m.remove(), showMap()));
+      m.querySelector('.next')?.addEventListener('click', () => (m.remove(), showLevelIntro(endlessLevel(save.walks.seed, save.walks.stage))));
+      m.querySelector('.share-btn')!.addEventListener('click', () =>
+        shareWin({ title: `Endless Walk: stage ${n}`, subtitle: 'Endless Walk', stars: 3, lines: [['Stage', String(n)], ['Best stage', String(save.walks.best)], ['Score', score.toLocaleString()]] }),
+      );
+      return;
+    }
     if (won && isArkLevel(level)) {
       const n = arkNumber(level);
       const stars = level.stars.filter((s) => score >= s).length || 1;
@@ -3324,7 +3460,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       const m = modal(`
         <div class="modal-head">
           ${micahImg('modal-avatar sad')}
-          <div><p class="eyebrow">${levelTitle(level)}</p><h2>Out of moves</h2></div>
+          <div><p class="eyebrow">${isEndlessLevel(level) ? 'Endless Walk' : levelTitle(level)}</p><h2>${isEndlessLevel(level) ? `Walk ends at stage ${endlessStage(level)}` : 'Out of moves'}</h2></div>
           <span></span>
         </div>
         <section>
@@ -3342,7 +3478,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
           </button>
           <div class="pair">
             <button class="btn secondary quit">Back to map</button>
-            <button class="btn secondary retry">Start over</button>
+            <button class="btn secondary retry">${isEndlessLevel(level) ? 'New walk' : 'Start over'}</button>
           </div>
         </div>`);
       m.querySelector('.more')!.addEventListener('click', () => {
@@ -3360,10 +3496,19 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       });
       const endStreak = () => {
         save.winStreak = 0;
+        // Out of moves on an Endless stage ends that walk (unless the leash saved it).
+        if (isEndlessLevel(level) && save.walks.stage === endlessStage(level)) endWalk(save);
         persist(save);
       };
       m.querySelector('.quit')!.addEventListener('click', () => (endStreak(), m.remove(), showMap(isSpecial(level) ? undefined : level.id)));
-      m.querySelector('.retry')!.addEventListener('click', () => (endStreak(), m.remove(), showLevelIntro(level)));
+      m.querySelector('.retry')!.addEventListener('click', () => {
+        endStreak();
+        m.remove();
+        if (!isEndlessLevel(level)) return showLevelIntro(level);
+        startWalk(save);
+        persist(save);
+        showLevelIntro(endlessLevel(save.walks.seed, 1));
+      });
     }
   }
 

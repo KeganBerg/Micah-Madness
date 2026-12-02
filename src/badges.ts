@@ -6,7 +6,7 @@ import { DECOR } from './yard';
 import { ALL_ITEMS } from './craft';
 import type { SaveData } from './save';
 
-export type TallyKey = 'mud' | 'yarn' | 'leaves' | 'zoomies' | 'bark' | 'micah' | 'treats' | 'wins' | 'bestStreak' | 'saves' | 'gulps' | 'yoshi' | 'junk' | 'digs' | 'boxes' | 'burrs' | 'bosses' | 'merges' | 'photos' | `ate:${string}`;
+export type TallyKey = 'mud' | 'yarn' | 'leaves' | 'zoomies' | 'bark' | 'micah' | 'treats' | 'wins' | 'bestStreak' | 'saves' | 'gulps' | 'yoshi' | 'junk' | 'digs' | 'boxes' | 'burrs' | 'bosses' | 'merges' | 'photos' | 'dailies' | 'endless' | `ate:${string}`;
 
 export interface Badge {
   id: string;
@@ -49,6 +49,8 @@ export const BADGES: Badge[] = [
   { id: 'dig', name: 'Treasure Hunter', desc: 'Dig up 10 things Micah buried in her Yard.', reward: 40, color: '#b07a3c', progress: (s) => [t(s, 'digs'), 10] },
   { id: 'crafty', name: 'Crafty Paws', desc: 'Make 100 merges in Micah’s Workshop.', reward: 40, color: '#d9643a', progress: (s) => [s.craft?.merges ?? 0, 100] },
   { id: 'maker', name: 'Master Crafter', desc: 'Discover everything in Micah’s Workshop.', reward: 75, color: '#7a4ab0', progress: (s) => [s.craft?.found.length ?? 0, ALL_ITEMS] },
+  { id: 'daily', name: 'Daily Walker', desc: 'Win 7 Daily Walks.', reward: 50, color: '#3aa0a0', progress: (s) => [t(s, 'dailies'), 7] },
+  { id: 'endless', name: 'Long Way Round', desc: 'Reach stage 10 of the Endless Walk.', reward: 60, color: '#5a4ab0', progress: (s) => [t(s, 'endless'), 10] },
   { id: 'yard', name: 'Dream Yard', desc: 'Build everything in Micah’s Yard.', reward: 75, color: '#86a9d6', progress: (s) => [s.decor.length, DECOR.length] },
 ];
 
