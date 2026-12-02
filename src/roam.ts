@@ -521,6 +521,30 @@ export function startYard(
       setPose('sit');
       return;
     }
+    if (id === 'leafpile') {
+      // Fall: a run-up and a leap right into the pile.
+      onTop = null;
+      if (!(await moveTo(250, 150, t, hurry ? 150 : 70))) return;
+      face(false);
+      setPose('jump');
+      if (!(await moveTo(280, 148, t, 160))) return;
+      wiggle('leafpile');
+      say('\u{1F342}');
+      if (!(await wait(1300, t))) return;
+      setPose('sit');
+      return;
+    }
+    if (id === 'tulips') {
+      // Spring: a long sniff, then a sneeze.
+      onTop = null;
+      if (!(await moveTo(258, 150, t, hurry ? 150 : 70))) return;
+      face(false);
+      setPose('sniff');
+      if (!(await wait(1500, t))) return;
+      say('Achoo!');
+      setPose('sit');
+      return;
+    }
     const d = DECOR.find((v) => v.id === id);
     if (!d) return;
     const spot = SPOTS[id] ?? { x: 50, y: 100 };

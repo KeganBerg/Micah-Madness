@@ -7,6 +7,7 @@ import { noahsArk } from './scenery';
 import { SNACKS } from './snacks';
 import { moundSVG } from './dig';
 import { presentSVG } from './advent';
+import type { Season } from './season';
 
 export type YardArea = 'back' | 'yoshi' | 'garden' | 'porch' | 'lake' | 'treehouse';
 export type YardTime = 'day' | 'dusk' | 'night';
@@ -490,10 +491,16 @@ const sky = (time: YardTime): string => {
     <g fill="#ffffff" opacity=".85"><rect x="20" y="16" width="64" height="10" rx="5"/><rect x="36" y="10" width="30" height="10" rx="5"/><rect x="220" y="28" width="80" height="10" rx="5"/></g>`;
 };
 
+/** The season the scene being drawn is in; yardScene sets it before drawing. */
+let look: Season = 'summer';
+
 const grass = (y0: number, time: YardTime, snowy = false) => {
+  const night = time === 'night';
   const [a, b] = snowy
-    ? time === 'night' ? ['#b9cad9', '#c2d2e0'] : ['#e6f0f8', '#eff5fb']
-    : time === 'night' ? ['#3c6d48', '#42764e'] : ['#5f9c55', '#68a75d'];
+    ? night ? ['#b9cad9', '#c2d2e0'] : ['#e6f0f8', '#eff5fb']
+    : look === 'fall' ? night ? ['#4f5a36', '#56623b'] : ['#8f9a4c', '#99a555']
+    : look === 'spring' && !night ? ['#66ad55', '#71b85f']
+    : night ? ['#3c6d48', '#42764e'] : ['#5f9c55', '#68a75d'];
   let s = `<rect y="${y0}" width="360" height="${300 - y0}" fill="${a}"/>`;
   for (let i = 0; i < 9; i += 2) s += `<rect x="${i * 40}" y="${y0}" width="40" height="${300 - y0}" fill="${b}"/>`;
   return s;
@@ -555,23 +562,27 @@ const lakeShore = (time: YardTime, snowy = false) => {
 
 /** Treehouse: a giant oak on the left, its canopy across the top, and open lawn. */
 const bigOak = (time: YardTime, snowy = false) => {
-  const leaf = snowy ? '#e6f0f8' : time === 'night' ? '#244a32' : '#3f7d4a';
-  const leaf2 = snowy ? '#f4f8fb' : time === 'night' ? '#2c5a3a' : '#4a8d55';
-  const bark = time === 'night' ? '#4a3220' : '#6b4529';
+  const night = time === 'night';
+  const leaf = snowy ? '#e6f0f8' : look === 'fall' ? night ? '#7a4220' : '#d9772b' : night ? '#244a32' : '#3f7d4a';
+  const leaf2 = snowy ? '#f4f8fb' : look === 'fall' ? night ? '#8a5a26' : '#e8a13a' : night ? '#2c5a3a' : '#4a8d55';
+  const bark = night ? '#4a3220' : '#6b4529';
+  const blossom = look === 'spring' ? `<g fill="${night ? '#c993a8' : '#ffc2d6'}">${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 53) % 350 + 6}" cy="${(i * 31) % 70 + 4}" r="${i % 3 ? 2.6 : 3.6}"/>`).join('')}</g>` : '';
   return `<path d="M56 300 Q64 200 66 120 Q60 70 40 40 H110 Q96 80 100 120 Q104 200 118 300 Z" fill="${bark}"/>
     <path d="M78 290 Q82 200 80 130 M96 260 Q94 210 92 160" stroke="#4a3220" stroke-width="3" fill="none" opacity=".5"/>
     <path d="M100 74 Q180 60 300 44" stroke="${bark}" stroke-width="12" fill="none" stroke-linecap="round"/>
-    ${[[30, 18, 50], [90, 6, 56], [160, 14, 46], [230, 6, 44], [300, 18, 46], [10, 60, 34], [130, 44, 30], [350, 46, 30]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? leaf2 : leaf}"/>`).join('')}`;
+    ${[[30, 18, 50], [90, 6, 56], [160, 14, 46], [230, 6, 44], [300, 18, 46], [10, 60, 34], [130, 44, 30], [350, 46, 30]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? leaf2 : leaf}"/>`).join('')}${blossom}`;
 };
 
 const trail = (d: string, snowy = false) => `<path d="${d}" stroke="${snowy ? '#9fb6ca' : '#a57c52'}" stroke-width="12" fill="none" stroke-linecap="round" opacity="${snowy ? '.35' : '.38'}"/>`;
 
 /** A trimmed hedge with a rose arch for the Garden. */
 const hedge = (time: YardTime, snowy = false) => {
-  const g = time === 'night' ? '#2c5a3a' : '#3f7d4a';
-  const l = time === 'night' ? '#35694a' : '#4a8d55';
+  const night = time === 'night';
+  const g = look === 'fall' ? night ? '#3f4a2a' : '#6f7d3a' : night ? '#2c5a3a' : '#3f7d4a';
+  const l = look === 'fall' ? night ? '#6a4a22' : '#c9772e' : night ? '#35694a' : '#4a8d55';
   let s = `<rect x="0" y="58" width="360" height="34" fill="${g}"/>`;
   for (let x = 0; x <= 360; x += 24) s += `<circle cx="${x}" cy="60" r="14" fill="${g}"/><circle cx="${x + 8}" cy="66" r="6" fill="${l}"/>`;
+  if (look === 'spring') for (let x = 4; x <= 360; x += 17) s += `<circle cx="${x}" cy="${56 + ((x * 7) % 26)}" r="2.4" fill="${x % 2 ? '#ffffff' : '#ffc2d6'}"/>`;
   if (snowy) for (let x = 0; x <= 360; x += 24) s += `<ellipse cx="${x}" cy="49" rx="12" ry="5" fill="#ffffff"/>`;
   s += `<path d="M232 92 V54 A26 26 0 0 1 284 54 V92" stroke="#ffffff" stroke-width="5" fill="none"/>
     <path d="M232 92 V54 A26 26 0 0 1 284 54 V92" stroke="#c9d3da" stroke-width="5" fill="none" stroke-dasharray="1 8"/>
@@ -692,6 +703,13 @@ const graceHouse = (time: YardTime, snowy = false) => {
       ${night ? '' : '<path d="M265 21 q1 -3 3 -4" stroke="#ffffff" stroke-width="1.4" fill="none" stroke-linecap="round"/>'}
       ${snowy ? '<path d="M263.2 15.4 Q268 10.6 272.8 15.4 Q268 13.4 263.2 15.4 Z" fill="#ffffff"/>' : ''}
     </g>`;
+};
+
+/** Fall colour and spring blossom on the apple tree, in its 100x100 box. */
+const TREE_DOTS = [[30, 22], [44, 14], [58, 18], [70, 28], [36, 36], [52, 30], [66, 42], [26, 46], [46, 46]];
+const SEASON_TOUCH: Partial<Record<Season, Record<string, string>>> = {
+  fall: { tree: TREE_DOTS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 7 : 9}" fill="${['#d9772b', '#e8a13a', '#c0442a'][i % 3]}" opacity=".85"/>`).join('') },
+  spring: { tree: TREE_DOTS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 3.4 : 2.6}" fill="${i % 2 ? '#ffc2d6' : '#ffffff'}"/>`).join('') },
 };
 
 /** Snow that settles on things in winter, in each item's 100x100 box. */
@@ -829,6 +847,39 @@ export const START: Record<YardArea, { micah: [number, number]; yoshi: [number, 
   treehouse: { micah: [180, 250], yoshi: [130, 280] },
 };
 
+/** Fallen leaves (fall) or little flowers (spring) dotted over the grass. */
+const GRASS_TOP: Record<YardArea, number> = { back: 96, yoshi: 104, garden: 100, porch: 214, lake: 172, treehouse: 112 };
+function groundBits(area: YardArea, time: YardTime): string {
+  if (look !== 'fall' && look !== 'spring') return '';
+  const night = time === 'night';
+  const top = GRASS_TOP[area];
+  const n = look === 'fall' ? 26 : 20;
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 97 + area.length * 31) % 340) + 10;
+    const y = top + ((i * 61 + area.length * 17) % (296 - top));
+    if (look === 'fall') {
+      const c = ['#d9772b', '#e8a13a', '#c0442a', '#b8862e'][i % 4];
+      s += `<path d="M0 -4 Q4 0 0 4 Q-4 0 0 -4 Z" transform="translate(${x} ${y}) rotate(${(i * 47) % 180})" fill="${c}"/>`;
+    } else {
+      const c = ['#ffffff', '#ffc2d6', '#ffe27a', '#c9b6ff'][i % 4];
+      s += `<g transform="translate(${x} ${y})"><path d="M0 0 V5" stroke="#3f7d4a" stroke-width="1"/><g fill="${c}"><circle cx="-1.8" cy="0" r="1.7"/><circle cx="1.8" cy="0" r="1.7"/><circle cx="0" cy="-1.8" r="1.7"/><circle cx="0" cy="1.8" r="1.7"/></g><circle r="1" fill="#f4b23a"/></g>`;
+    }
+  }
+  return `<g class="ground-bits" pointer-events="none" opacity="${night ? 0.6 : 1}">${s}</g>`;
+}
+
+/** Fall: a heap of raked leaves in the Backyard for Micah to jump in. Base centred on (0,0). */
+export const LEAF_PILE = `<ellipse cx="0" cy="0" rx="24" ry="5" fill="#000" opacity=".12"/>
+  <path d="M-26 0 Q-22 -18 -6 -22 Q8 -26 18 -16 Q28 -8 26 0 Z" fill="#c0442a"/>
+  <path d="M-20 -2 Q-16 -16 -2 -17 Q12 -18 20 -4 Z" fill="#d9772b"/>
+  ${[[-14, -10, '#e8a13a', 30], [-4, -18, '#e8a13a', 120], [8, -12, '#b8862e', 70], [16, -6, '#e8a13a', 160], [-20, -4, '#b8862e', 10], [2, -6, '#c0442a', 95]].map(([x, y, c, r]) => `<path d="M0 -4.5 Q4.5 0 0 4.5 Q-4.5 0 0 -4.5 Z" transform="translate(${x} ${y}) rotate(${r})" fill="${c}"/>`).join('')}
+  <path d="M-5 -24 l4 -4" stroke="#6b4529" stroke-width="1.2" stroke-linecap="round"/>`;
+
+/** Spring: a little bed of tulips in the Backyard. Base centred on (0,0). */
+export const TULIPS = `<ellipse cx="0" cy="0" rx="22" ry="5" fill="#6b4529"/>
+  ${[[-14, '#e8352f', 22], [-5, '#ffc2d6', 28], [4, '#ffe27a', 24], [13, '#e8352f', 26], [20, '#c9b6ff', 20]].map(([x, c, h]) => `<path d="M${x} 0 V${-(h as number)}" stroke="#3f7d4a" stroke-width="1.8"/><path d="M${x} -6 q-6 -3 -5 -9" stroke="#4a8d55" stroke-width="2.2" fill="none"/><path d="M${(x as number) - 4} ${-(h as number)} q0 -8 4 -9 q4 1 4 9 q-4 3 -8 0 Z" fill="${c}"/>`).join('')}`;
+
 /** Where the advent present sits in the Backyard, by the snowman. */
 export const GIFT_AT: [number, number] = [320, 138];
 
@@ -843,6 +894,8 @@ export interface SceneOptions {
   gift?: number | null;
   /** Micah's Winter: snow on the ground and on things, and a snowman in the Backyard. */
   snowy?: boolean;
+  /** Spring (blossom, flowers, tulips) or fall (orange leaves, a leaf pile). Ignored when snowy. */
+  season?: Season;
 }
 
 /** One part of the yard, with bought items drawn and the rest shown as empty spots.
@@ -850,13 +903,14 @@ export interface SceneOptions {
 export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions = { area: 'back', time: 'day', ate: [] }): string {
   const { area, time } = opts;
   const snowy = !!opts.snowy;
+  look = snowy ? 'winter' : opts.season ?? 'summer';
   const here = DECOR.filter((d) => d.area === area);
   const items = here.map((d) => {
     const has = owned.includes(d.id);
     const s = d.w / 100;
     const art = d.id === 'shelf' ? museum(opts.ate) : d.svg;
     if (has)
-      return `<g class="yard-item" data-id="${d.id}" data-bottom="${d.y + d.w * 0.9}" role="button" aria-label="${d.name}"><g transform="translate(${d.x} ${d.y}) scale(${s})"><g class="yard-item-art">${art}${snowy && SNOW_CAPS[d.id] ? `<g class="snow-cap" fill="#fff">${SNOW_CAPS[d.id]}</g>` : ''}${snowy && ITEM_LIGHTS[d.id] ? ITEM_LIGHTS[d.id](lampFor(time)) : ''}</g></g></g>`;
+      return `<g class="yard-item" data-id="${d.id}" data-bottom="${d.y + d.w * 0.9}" role="button" aria-label="${d.name}"><g transform="translate(${d.x} ${d.y}) scale(${s})"><g class="yard-item-art">${art}${snowy && SNOW_CAPS[d.id] ? `<g class="snow-cap" fill="#fff">${SNOW_CAPS[d.id]}</g>` : ''}${SEASON_TOUCH[look]?.[d.id] ? `<g class="season-touch">${SEASON_TOUCH[look]![d.id]}</g>` : ''}${snowy && ITEM_LIGHTS[d.id] ? ITEM_LIGHTS[d.id](lampFor(time)) : ''}</g></g></g>`;
     const cx = d.x + d.w / 2;
     const cy = d.y + d.w / 2;
     return `<g class="yard-spot" opacity=".7"><circle cx="${cx}" cy="${cy}" r="${Math.min(22, d.w / 3)}" fill="#00000014" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="5 5"/>
@@ -891,9 +945,12 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
   return `<svg viewBox="0 0 360 300" class="yard-scene yard-${area} yard-${time}" role="img" aria-label="Micah's ${label} with ${built} of ${here.length} things built">
     ${back}
     ${snowy ? sceneLights(area, lampFor(time)) : ''}
+    ${groundBits(area, time)}
     <g class="paws"></g>
     <g class="yard-layer">
       ${snowy && area === 'back' ? `<g class="yard-item snowman" data-id="snowman" data-bottom="146" role="button" aria-label="Snowman"><g transform="translate(282 146)"><g class="yard-item-art">${SNOWMAN}</g></g></g>` : ''}
+      ${look === 'fall' && area === 'back' ? `<g class="yard-item leafpile" data-id="leafpile" data-bottom="146" role="button" aria-label="A pile of leaves"><g transform="translate(282 146)"><g class="yard-item-art">${LEAF_PILE}</g></g></g>` : ''}
+      ${look === 'spring' && area === 'back' ? `<g class="yard-item tulips" data-id="tulips" data-bottom="146" role="button" aria-label="Tulips"><g transform="translate(282 146)"><g class="yard-item-art">${TULIPS}</g></g></g>` : ''}
       ${opts.dig && area === 'back' ? `<g class="dig-mound${opts.dig.ready ? ' ready' : ''}" transform="translate(${opts.dig.x} ${opts.dig.y})" role="button" aria-label="${opts.dig.ready ? 'Micah’s dig spot: something is buried here, tap to dig it up' : 'Micah’s dig spot: freshly buried, come back tomorrow'}">${moundSVG(opts.dig.ready)}</g>` : ''}
       ${opts.gift && area === 'back' ? `<g class="advent-gift" transform="translate(${GIFT_AT[0]} ${GIFT_AT[1]})" role="button" aria-label="A present for Micah, day ${opts.gift}. Tap to open">${presentSVG(opts.gift)}</g>` : ''}
       ${items}
