@@ -1,7 +1,7 @@
 // Micah's Yard comes alive: she wanders between the things you've built, and tapping
 // anything sends her over to play with it. Coordinates are the yard's 360x300 SVG space,
 // and Micah's position is where her feet touch the grass.
-import { DECOR, GROUND, START, type YardArea, type YardTime } from './yard';
+import { GROUND, START, placeDecor, type YardArea, type YardLayout, type YardTime } from './yard';
 import { SNACKS, type Snack } from './snacks';
 
 export interface RoamSounds {
@@ -104,6 +104,8 @@ export interface YardOptions {
   time: YardTime;
   /** Winter: Micah leaves paw prints in the snow. */
   snowy?: boolean;
+  /** Where the player has moved things to. */
+  layout?: YardLayout;
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -116,6 +118,8 @@ export function startYard(
   opts: YardOptions = { area: 'back', time: 'day' },
 ): () => void {
   const GRASS = GROUND[opts.area];
+  // The yard's things where the player has put them (Micah and Yoshi go to them there).
+  const DECOR = placeDecor(opts.layout);
   const night = opts.time === 'night';
   const ym = svgEl.querySelector<SVGGElement>('.ym')!;
   const flip = ym.querySelector<SVGGElement>('.ym-flip')!;

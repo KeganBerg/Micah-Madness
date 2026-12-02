@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, DECOR, areaOpen, museum, yardScene, yardTime } from './yard';
+import { AREAS, DECOR, areaOpen, clampSpot, museum, placeDecor, yardScene, yardTime } from './yard';
 import { LEVELS } from './levels';
 import { SNACKS } from './snacks';
 
@@ -93,5 +93,27 @@ describe("Micah's Yard", () => {
     expect(summer).not.toContain('snow-cap');
     expect(summer).not.toContain('xmas-lights');
     expect(yardScene(all, 'm.png', { area: 'garden', time: 'day', ate: [], snowy: true })).not.toContain('snowman');
+  });
+});
+
+describe('moving things around the yard', () => {
+  it('draws moved things where the player put them, and the rest where they were', () => {
+    const moved = placeDecor({ doghouse: [200, 150] });
+    expect(moved.find((d) => d.id === 'doghouse')).toMatchObject({ x: 200, y: 150 });
+    expect(moved.find((d) => d.id === 'tree')).toMatchObject({ x: 268, y: 24 });
+    const html = yardScene(['doghouse'], 'm.png', { area: 'back', time: 'day', ate: [], layout: { doghouse: [200, 150] } });
+    expect(html).toContain('translate(200 150) scale(1.1)');
+    expect(html).toContain(`data-bottom="${150 + 110 * 0.9}"`);
+  });
+
+  it('keeps things inside the yard', () => {
+    const dog = DECOR.find((d) => d.id === 'doghouse')!;
+    expect(clampSpot(dog, -500, 900)).toEqual([Math.round(-dog.w * 0.2), Math.round(300 - dog.w * 0.9)]);
+    expect(clampSpot(dog, 999, -99)).toEqual([Math.round(360 - dog.w * 0.8), Math.round(-dog.w * 0.1)]);
+  });
+
+  it('moves the porch lamp glow with the lamp', () => {
+    const html = yardScene(['lamp'], 'm.png', { area: 'porch', time: 'night', ate: [], layout: { lamp: [200, 100] } });
+    expect(html).toContain('class="lamp-glow" cx="232.0" cy="119.8"');
   });
 });

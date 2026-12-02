@@ -167,3 +167,12 @@ describe('transfer codes', () => {
     expect(importCode('MICAH1-' + btoa('[1,2]'))).not.toBeNull(); // migrate repairs odd shapes
   });
 });
+
+describe('yard layout', () => {
+  it('keeps good spots and drops broken ones', () => {
+    const s = migrate({ layout: { doghouse: [12.4, 80], tree: ['a', 1], bed: [1], bowl: [5000, 1], lobster: null } });
+    expect(s.layout).toEqual({ doghouse: [12, 80] });
+    expect(migrate({}).layout).toEqual({});
+    expect(migrate({ layout: [1, 2] }).layout).toEqual({});
+  });
+});
