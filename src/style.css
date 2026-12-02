@@ -939,6 +939,7 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 .game-screen { isolation: isolate; }
 .backdrop {
   position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--sky);
+  background: linear-gradient(var(--sky) 30%, var(--sky2, var(--sky)));
   --base: max(calc(var(--lane, 0px) - 84px), calc(10px + var(--sab)));
 }
 .backdrop svg { overflow: visible; }
@@ -946,6 +947,27 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 .bd-sunset { width: 64px; height: 64px; background: #ffcf6a; box-shadow: 0 0 0 12px #ffcf6a3a; }
 .bd-moon { background: #fff4c8; box-shadow: 0 0 0 10px #fff4c81f; }
 .bd-moon::after { content: ''; position: absolute; width: 36px; height: 36px; border-radius: 50%; top: -6px; left: -12px; background: var(--sky); }
+.bd-rays {
+  position: absolute; z-index: -1; left: 50%; top: 50%; width: 156px; height: 156px; margin: -78px 0 0 -78px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffffff5c 0deg 7deg, #fff0 7deg 22deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, #0000); mask-image: radial-gradient(closest-side, #000 30%, #0000);
+  animation: bd-spin 90s linear infinite; will-change: transform;
+}
+/* Sky visitors: a flock, gulls, a banner plane or fish cross now and then; a shooting star on night levels. */
+.bd-fly { position: absolute; left: 0; width: 100%; top: calc(var(--sat) + 58px); animation: bd-fly 36s linear infinite; animation-delay: -4s; will-change: transform; }
+.bd-fly svg { position: absolute; left: -130px; animation: bd-c-float 2.8s ease-in-out infinite alternate; }
+.bd-plane { top: calc(var(--sat) + 48px); animation-duration: 46s; animation-delay: -10s; }
+.bd-swim { top: calc(var(--sat) + 64px); animation-duration: 40s; }
+.bd-flap-w { transform-box: fill-box; transform-origin: 50% 80%; animation: bd-flap-w .42s ease-in-out infinite alternate; }
+.bd-shoot { position: absolute; top: calc(var(--sat) + 30px); left: 14%; opacity: 0; animation: bd-shoot 11s linear infinite; animation-delay: 3s; will-change: transform, opacity; }
+@keyframes bd-fly { 0% { transform: translateX(0); } 62%, 100% { transform: translateX(calc(100% + 140px)); } }
+@keyframes bd-flap-w { to { transform: scaleY(-.5); } }
+@keyframes bd-shoot {
+  0% { opacity: 0; transform: translate(0, 0) rotate(16deg); }
+  1% { opacity: 1; }
+  7% { opacity: 0; transform: translate(150px, 44px) rotate(16deg); }
+  100% { opacity: 0; transform: translate(150px, 44px) rotate(16deg); }
+}
 .bd-cloud { position: absolute; left: 0; width: 100%; top: calc(var(--sat) + 6px); animation: bd-drift 80s linear infinite; will-change: transform; }
 .bd-cloud svg { position: absolute; left: -96px; }
 .bd-cloud.c0 { animation-delay: -18s; }
@@ -967,10 +989,12 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 
 .bd-land { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: calc(var(--base) + 130px); }
 .bd-hills { position: absolute; left: 0; width: 100%; height: 60px; bottom: calc(var(--base) + 34px); }
+.bd-haze { position: absolute; left: 0; width: 100%; height: 40px; bottom: calc(var(--base) + 72px); }
 .bd-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--base) + 36px); background-color: var(--ground); background-position: 0 100%; }
 .bd-props { position: absolute; left: 0; right: 0; bottom: calc(var(--base) + 14px); height: 0; }
 .bd-prop { position: absolute; bottom: -2px; margin-left: -40px; }
-.bd-path { position: absolute; left: -10px; right: -10px; bottom: calc(var(--base) - 9px); height: 20px; border-radius: 10px; background: var(--path); opacity: .9; }
+.bd-path { position: absolute; left: -10px; right: -10px; bottom: calc(var(--base) - 9px); height: 20px; border-radius: 10px; background-color: var(--path); background-repeat: repeat-x; background-position: 0 50%; box-shadow: inset 0 -3px 0 #0000001a, inset 0 2px 0 #ffffff40; opacity: .95; }
+.bd-fore { position: absolute; left: 0; right: 0; bottom: calc(var(--base) - 21px); height: 14px; background-repeat: repeat-x; }
 /* Sits exactly where Micah's big jump peaks (see bd-cross and bd-hop). */
 .bd-hurdle { position: absolute; left: calc(48.8% + 4px); margin-left: -27px; bottom: calc(var(--base) - 2px); }
 
