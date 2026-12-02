@@ -57,6 +57,7 @@ import { BOOSTER_ICONS, BUBBLE_OVERLAY, BURR_OVERLAY, KINDS, UI, YARN_OVERLAY, p
 import { backdropHTML } from './backdrop';
 import { COSTUMES, costumeById, costumeUrl, isUnlocked, unlockText, type Costume } from './costumes';
 import { startYard } from './roam';
+import { startArrange } from './arrange';
 import { noahsArk, owlSVG, sceneryHTML, wireScenery } from './scenery';
 import { FIRST_MERGE, LEVELS, ZONES, boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCount, type BossId, type Goal, type Level, type Power } from './levels';
 import {
@@ -78,7 +79,7 @@ import {
   type BoosterId,
   type SaveData,
 } from './save';
-import { AREAS, DECOR, areaOpen, museum, yardScene, yardTime, type YardArea, type YardTime } from './yard';
+import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
@@ -708,6 +709,8 @@ const playScenerySound = (name: string) => SCENERY_SOUNDS[name]?.();
 let yardArea: YardArea = 'back';
 /** Photo mode: the yard without its buttons, a frame and caption, and a shutter. */
 let yardPhoto = false;
+/** Move mode: drag built things around the yard. */
+let yardArrange = false;
 let photoFrame: PhotoFrame | null = null;
 /** null = the first suggested caption; '' = none; anything else is the player's choice. */
 let photoCap: string | null = null;
@@ -741,6 +744,8 @@ function showYard(): void {
   const area = AREAS.find((a) => a.id === yardArea)!;
   const here = DECOR.filter((d) => d.area === area.id);
   const builtHere = here.filter((d) => owned.includes(d.id)).length;
+  if (!builtHere) yardArrange = false;
+  const movedHere = here.some((d) => save.layout[d.id]);
   const done = owned.length === DECOR.length;
   const ate = ateList();
   if (ensureBuried(save)) persist(save);
@@ -767,7 +772,7 @@ function showYard(): void {
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
   const cap = photoCap ?? caps[0];
-  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `
@@ -778,9 +783,12 @@ function showYard(): void {
           <input class="photo-input" maxlength="28" placeholder="Or write your own" aria-label="Your own caption" value="${caps.includes(cap) ? '' : cap.replace(/"/g, '&quot;')}">
         </div>`;
   const screen = h(`
-    <div class="screen yard-screen${yardPhoto ? ' photo-on' : ''}">
+    <div class="screen yard-screen${yardPhoto ? ' photo-on' : ''}${yardArrange ? ' arrange-on' : ''}">
       <header class="topbar">
-        ${yardPhoto
+        ${yardArrange
+          ? `<button class="round-btn" data-act="arrange-done" aria-label="Done moving things">${UI.check}</button>
+        <div class="brand"><span>Move things</span></div><span class="topbar-gap"></span>`
+          : yardPhoto
           ? `<button class="round-btn" data-act="photo-close" aria-label="Close photo mode">${UI.close}</button>
         <div class="brand"><span>Photo mode</span></div><span class="topbar-gap"></span>`
           : `<button class="round-btn" data-act="back" aria-label="Back to map">${UI.back}</button>
@@ -789,7 +797,14 @@ function showYard(): void {
       </header>
       <div class="yard-body">
         <div class="yard-tabs" role="tablist" aria-label="Parts of the yard">${tabs}</div>
-        ${yardPhoto
+        ${yardArrange
+          ? `${sceneHtml}
+        <p class="yard-hint">Drag things to move them.</p>
+        <div class="yard-actions">
+          <button class="btn secondary" data-act="arrange-reset" ${movedHere ? '' : 'disabled'}>Reset</button>
+          <button class="btn" data-act="arrange-done">${UI.check}Done</button>
+        </div>`
+          : yardPhoto
           ? `<div class="photo-card frame-${frame}">${sceneHtml}<p class="photo-cap">${cap}</p><p class="photo-date">${now.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })} \u00b7 Micah Madness</p></div>
         ${photoPanel}`
           : `${sceneHtml}
@@ -797,8 +812,9 @@ function showYard(): void {
         <div class="yard-actions">
           <button class="btn secondary" data-act="closet">${micahImg('')}Dress up</button>
           <button class="btn secondary" data-act="photo">${UI.camera}Photo</button>
+          <button class="btn secondary" data-act="arrange" ${builtHere ? '' : 'disabled'} aria-label="Move things around">${UI.move}Move</button>
         </div>`}
-        ${yardPhoto ? '' : `<div class="yard-progress">
+        ${yardPhoto || yardArrange ? '' : `<div class="yard-progress">
           <p><b>${owned.length} of ${DECOR.length}</b> built</p>
           <div class="bar"><i style="width:${(owned.length / DECOR.length) * 100}%"></i></div>
         </div>
@@ -835,6 +851,24 @@ function showYard(): void {
     yardPhoto = false;
     showYard();
   });
+  screen.querySelector('[data-act="arrange"]')?.addEventListener('click', () => {
+    yardArrange = true;
+    sfx.select();
+    showYard();
+  });
+  screen.querySelectorAll('[data-act="arrange-done"]').forEach((b) =>
+    b.addEventListener('click', () => {
+      yardArrange = false;
+      sfx.select();
+      showYard();
+    }),
+  );
+  screen.querySelector('[data-act="arrange-reset"]')?.addEventListener('click', () => {
+    for (const d of here) delete save.layout[d.id];
+    persist(save);
+    sfx.whoosh();
+    showYard();
+  });
   if (yardPhoto) wirePhoto(screen, caps);
   screen.querySelectorAll<HTMLButtonElement>('.yard-tab').forEach((b) =>
     b.addEventListener('click', () => {
@@ -865,7 +899,21 @@ function showYard(): void {
   const arkLines = noahsArk().say ?? [];
   mount(screen, () => stopRoam?.());
   const sceneEl = screen.querySelector<SVGSVGElement>('.yard-scene')!;
-  stopRoam = startYard(sceneEl, owned, sfx, {
+  if (yardArrange) {
+    // Micah and Yoshi wait while things are moved; each drop is saved straight away.
+    stopRoam = startArrange(sceneEl, placeDecor(save.layout).filter((d) => d.area === area.id && owned.includes(d.id)), {
+      onLift: () => {
+        sfx.select();
+        haptic.tick();
+      },
+      onDrop: (id, x, y) => {
+        save.layout[id] = [x, y];
+        persist(save);
+        sfx.step();
+        screen.querySelector<HTMLButtonElement>('[data-act="arrange-reset"]')?.removeAttribute('disabled');
+      },
+    });
+  } else stopRoam = startYard(sceneEl, owned, sfx, {
     onYoshi: () => {
       bump(save, 'yoshi');
       const tags = awardBadges(save);
@@ -942,7 +990,7 @@ function showYard(): void {
       if (first && shelf) shelf.innerHTML = museum(ateList());
       if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
     },
-  }, { area: area.id, time, snowy });
+  }, { area: area.id, time, snowy, layout: save.layout });
   const snowCanvas = screen.querySelector<HTMLCanvasElement>('.yard-snow');
   if (snowCanvas) {
     const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!, season === 'fall' ? 'leaves' : season === 'spring' ? 'petals' : 'snow');

@@ -475,6 +475,28 @@ export const DECOR: Decor[] = [
   { id: 'beanbag', area: 'treehouse', name: 'Bean Bag', desc: 'It used to be round.', cost: 17, x: 206, y: 204, w: 92, svg: beanbagArt },
 ];
 
+// ───────────────────────────── moving things around ─────────────────────────────
+
+/** Where the player has moved built things to (item id -> top-left x, y in the 360x300 scene). */
+export type YardLayout = Record<string, [number, number]>;
+
+/** Keeps a moved item inside the scene: at least most of it stays in view. */
+export function clampSpot(d: Decor, x: number, y: number): [number, number] {
+  const cx = Math.max(-d.w * 0.2, Math.min(360 - d.w * 0.8, x));
+  const cy = Math.max(-d.w * 0.1, Math.min(300 - d.w * 0.9, y));
+  return [Math.round(cx), Math.round(cy)];
+}
+
+/** The yard's items where they stand now: the player's spots where moved, the usual spots otherwise. */
+export function placeDecor(layout: YardLayout = {}): Decor[] {
+  return DECOR.map((d) => {
+    const p = layout[d.id];
+    if (!p) return d;
+    const [x, y] = clampSpot(d, p[0], p[1]);
+    return { ...d, x, y };
+  });
+}
+
 // ───────────────────────────── the scene ─────────────────────────────
 
 const sky = (time: YardTime): string => {
@@ -828,6 +850,10 @@ const fireflies = (n: number) =>
     return `<g class="firefly" style="animation-delay:${(i * 0.37) % 3}s"><circle cx="${x}" cy="${y}" r="4" fill="#ffe27a" opacity=".35"/><circle cx="${x}" cy="${y}" r="1.6" fill="#fff6c4"/></g>`;
   }).join('')}</g>`;
 
+/** The porch lamp's pool of light at night, wherever the lamp stands. */
+const lampGlow = (d: Decor) =>
+  `<circle class="lamp-glow" cx="${(d.x + d.w * 0.5).toFixed(1)}" cy="${(d.y + d.w * 0.31).toFixed(1)}" r="44" fill="#ffe27a" opacity=".22" pointer-events="none"/>`;
+
 export const GROUND: Record<YardArea, { x0: number; x1: number; y0: number; y1: number }> = {
   back: { x0: 24, x1: 336, y0: 100, y1: 292 },
   yoshi: { x0: 24, x1: 336, y0: 100, y1: 292 },
@@ -894,6 +920,8 @@ export interface SceneOptions {
   gift?: number | null;
   /** Micah's Winter: snow on the ground and on things, and a snowman in the Backyard. */
   snowy?: boolean;
+  /** Where the player has moved things to. */
+  layout?: YardLayout;
   /** Spring (blossom, flowers, tulips) or fall (orange leaves, a leaf pile). Ignored when snowy. */
   season?: Season;
 }
@@ -903,8 +931,9 @@ export interface SceneOptions {
 export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions = { area: 'back', time: 'day', ate: [] }): string {
   const { area, time } = opts;
   const snowy = !!opts.snowy;
+  const placed = placeDecor(opts.layout);
   look = snowy ? 'winter' : opts.season ?? 'summer';
-  const here = DECOR.filter((d) => d.area === area);
+  const here = placed.filter((d) => d.area === area);
   const items = here.map((d) => {
     const has = owned.includes(d.id);
     const s = d.w / 100;
@@ -967,6 +996,6 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
         <text class="ym-emote" x="0" y="-82" text-anchor="middle"></text>
       </g>
     </g>
-    ${time === 'night' ? `<rect class="yard-dark" width="360" height="300" fill="#081826" opacity=".26" pointer-events="none"/>${owned.includes('lamp') && area === 'porch' ? '<circle cx="40" cy="176" r="44" fill="#ffe27a" opacity=".22" pointer-events="none"/>' : ''}${snowy ? '' : fireflies(12)}` : time === 'dusk' ? `<rect width="360" height="300" fill="#ff8a5c" opacity=".07" pointer-events="none"/>${snowy ? '' : fireflies(4)}` : ''}
+    ${time === 'night' ? `<rect class="yard-dark" width="360" height="300" fill="#081826" opacity=".26" pointer-events="none"/>${owned.includes('lamp') && area === 'porch' ? lampGlow(placed.find((d) => d.id === 'lamp')!) : ''}${snowy ? '' : fireflies(12)}` : time === 'dusk' ? `<rect width="360" height="300" fill="#ff8a5c" opacity=".07" pointer-events="none"/>${snowy ? '' : fireflies(4)}` : ''}
   </svg>`;
 }
