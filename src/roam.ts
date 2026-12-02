@@ -3,6 +3,7 @@
 // and Micah's position is where her feet touch the grass.
 import { GROUND, START, placeDecor, type YardArea, type YardLayout, type YardTime } from './yard';
 import { SNACKS, type Snack } from './snacks';
+import { CHASE_MS, FENCE_TOP, MAX_BOOPS, SQUIRREL_SVG } from './squirrel';
 
 export interface RoamSounds {
   bark(): void;
@@ -11,6 +12,7 @@ export interface RoamSounds {
   whoosh(): void;
   splash(): void;
   select(): void;
+  squirrel?(): void;
 }
 
 type Pose = 'walk' | 'run' | 'sniff' | 'nap' | 'eat' | 'dig' | 'jump' | 'sit' | 'scratch' | '';
@@ -97,6 +99,12 @@ export interface YardHooks {
   onDig?: () => { x: number; y: number } | null;
   /** Micah tore open today's advent present. */
   onGift?: () => void;
+  /** A squirrel showed up on the Backyard fence. */
+  onSquirrelSpotted?: () => void;
+  /** The squirrel was booped (n so far this chase). */
+  onBoop?: (n: number) => void;
+  /** The squirrel left the fence after n boops. */
+  onSquirrel?: (boops: number) => void;
 }
 
 export interface YardOptions {
@@ -106,6 +114,8 @@ export interface YardOptions {
   snowy?: boolean;
   /** Where the player has moved things to. */
   layout?: YardLayout;
+  /** Preview (?squirrel): the fence squirrel shows up right away. */
+  squirrelSoon?: boolean;
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -732,6 +742,10 @@ export function startYard(
 
   const onClick = (e: MouseEvent) => {
     const target = e.target as Element;
+    if (target.closest('.fence-squirrel')) {
+      boop();
+      return;
+    }
     const snackEl = target.closest<SVGGElement>('.snack');
     if (snackEl) {
       catchSnack(snackEl);
@@ -893,7 +907,7 @@ export function startYard(
   }
 
   function drop(): void {
-    if (stopped || falling || document.hidden) return scheduleDrop();
+    if (stopped || falling || squirrel || document.hidden) return scheduleDrop();
     const snack = SNACKS[Math.floor(Math.random() * SNACKS.length)];
     // Land somewhere on the grass, not right on top of Micah.
     let lx = 0;
@@ -958,8 +972,195 @@ export function startYard(
     dropTimer = window.setTimeout(drop, first ? rand(5000, 9000) : rand(14000, 30000));
   }
 
+  // ── The fence squirrel (Backyard). It runs along the top of the fence, Micah chases it along
+  // the bottom, and every tap boops it back the other way, a bit faster each time. ──
+  const fenceLayer = opts.area === 'back' ? layer : null;
+  let squirrelTimer = 0;
+  let sqRaf = 0;
+  let squirrel: {
+    el: SVGGElement;
+    body: SVGGElement;
+    x: number;
+    dir: 1 | -1;
+    speed: number;
+    boops: number;
+    started: number;
+    pauseUntil: number;
+    nextPause: number;
+    leaving: boolean;
+    jumpUntil: number;
+  } | null = null;
+
+  function scheduleSquirrel(first = false): void {
+    clearTimeout(squirrelTimer);
+    if (stopped || reduced || !fenceLayer) return;
+    squirrelTimer = window.setTimeout(spawnSquirrel, first ? (opts.squirrelSoon ? 1500 : rand(8000, 14000)) : rand(25000, 45000));
+  }
+
+  function spawnSquirrel(): void {
+    if (stopped) return;
+    if (falling || squirrel || document.hidden) return scheduleSquirrel();
+    const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    const ns = 'http://www.w3.org/2000/svg';
+    const el = document.createElementNS(ns, 'g') as SVGGElement;
+    el.setAttribute('class', 'fence-squirrel');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'A squirrel on the fence. Tap it!');
+    el.innerHTML = `<g class="fs-flip"><g class="fs-body">${SQUIRREL_SVG}</g></g><text class="fs-pop" x="4" y="-44" text-anchor="middle"></text><circle cx="0" cy="-10" r="22" fill="transparent"/>`;
+    // Drawn over the yard so Micah never blocks the tap.
+    fenceLayer!.after(el);
+    const now = performance.now();
+    squirrel = {
+      el,
+      body: el.querySelector<SVGGElement>('.fs-body')!,
+      x: dir > 0 ? -16 : 376,
+      dir,
+      speed: 72,
+      boops: 0,
+      started: now,
+      pauseUntil: 0,
+      nextPause: now + rand(700, 1400),
+      leaving: false,
+      jumpUntil: 0,
+    };
+    sfx.squirrel?.();
+    hooks.onSquirrelSpotted?.();
+    let last = now;
+    const tick = (t: number) => {
+      const sq = squirrel;
+      if (!sq || stopped) return;
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      if (!sq.leaving && t - sq.started > CHASE_MS) {
+        // Time's up: it bolts for the nearer end.
+        sq.leaving = true;
+        sq.dir = sq.x < 180 ? -1 : 1;
+        sq.speed = Math.max(sq.speed, 150);
+        sq.pauseUntil = 0;
+      }
+      if (t < sq.pauseUntil) {
+        sq.body.setAttribute('class', 'fs-body sit');
+      } else {
+        if (!sq.leaving && t > sq.nextPause && sq.x > 20 && sq.x < 340) {
+          sq.pauseUntil = t + rand(350, 800);
+          sq.nextPause = sq.pauseUntil + rand(800, 1800);
+        }
+        sq.x += sq.dir * sq.speed * dt;
+        sq.body.setAttribute('class', 'fs-body run');
+      }
+      sq.el.setAttribute('transform', `translate(${sq.x.toFixed(1)} ${FENCE_TOP})`);
+      sq.el.querySelector('.fs-flip')!.setAttribute('transform', sq.dir < 0 ? 'scale(-1 1)' : '');
+      if (sq.x < -24 || sq.x > 384) return endSquirrel();
+      sqRaf = requestAnimationFrame(tick);
+    };
+    sqRaf = requestAnimationFrame(tick);
+    chaseSquirrel();
+  }
+
+  /** Micah runs along under the fence, keeping up with the squirrel, until it's gone. */
+  let chaseToken = -1;
+  function chaseSquirrel(): void {
+    command(async (t) => {
+      chaseToken = t;
+      onTop = null;
+      ym.classList.remove('inside');
+      say('!');
+      sfx.bark();
+      // Far enough down the lawn that her head stays under the fence top.
+      const fy = GRASS.y0 + 40;
+      let last = performance.now();
+      let lastStep = 0;
+      await new Promise<void>((res) => {
+        const tick = (now: number) => {
+          const sq = squirrel;
+          if (t !== token || stopped || !sq) return res();
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          const tx = clamp(sq.x - sq.dir * 14, GRASS.x0, GRASS.x1);
+          const dx = tx - x;
+          const dy = fy - y;
+          const d = Math.hypot(dx, dy);
+          const step = Math.min(d, 165 * dt);
+          if (d > 1) {
+            x += (dx / d) * step;
+            y += (dy / d) * step;
+            place();
+            pawPrint();
+          }
+          if (now < sq.jumpUntil) setPose('jump');
+          else if (d > 6) {
+            face(dx < 0);
+            setPose('run');
+            if (now - lastStep > 180) {
+              lastStep = now;
+              sfx.step();
+            }
+          } else if (now >= sq.pauseUntil) {
+            // Keeping pace right under it.
+            face(sq.dir < 0);
+            setPose('walk');
+          } else {
+            face(sq.x < x);
+            setPose('sit');
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      });
+      if (t !== token) return;
+      setPose('sit');
+      face(false);
+      if (!(await wait(1400, t))) return;
+    });
+  }
+
+  function boop(): void {
+    const sq = squirrel;
+    if (!sq || sq.leaving) return;
+    sq.boops++;
+    const now = performance.now();
+    // It doubles back, unless that would throw it straight off the end of the fence.
+    sq.dir = sq.x < 90 ? 1 : sq.x > 270 ? -1 : ((sq.dir * -1) as 1 | -1);
+    sq.speed = Math.min(190, sq.speed + 14);
+    sq.pauseUntil = 0;
+    sq.nextPause = now + rand(900, 1600);
+    sq.jumpUntil = now + 500;
+    sq.el.classList.remove('startle');
+    void sq.el.getBoundingClientRect();
+    sq.el.classList.add('startle');
+    const pop = sq.el.querySelector<SVGTextElement>('.fs-pop')!;
+    pop.textContent = String(sq.boops);
+    pop.classList.remove('show');
+    void pop.getBoundingClientRect();
+    pop.classList.add('show');
+    sfx.select();
+    sfx.bark();
+    hooks.onBoop?.(sq.boops);
+    if (sq.boops >= MAX_BOOPS) {
+      // That's enough: it bolts off the nearer end of the fence.
+      sq.leaving = true;
+      sq.dir = sq.x < 180 ? -1 : 1;
+      sq.speed = 220;
+    }
+    // If you'd called Micah away, she's back on it.
+    if (chaseToken !== token) chaseSquirrel();
+  }
+
+  function endSquirrel(): void {
+    const sq = squirrel;
+    if (!sq) return;
+    squirrel = null;
+    cancelAnimationFrame(sqRaf);
+    sq.el.remove();
+    hooks.onSquirrel?.(sq.boops);
+    if (sq.boops) say(sq.boops >= MAX_BOOPS ? '♥' : '!');
+    scheduleSquirrel();
+    scheduleDrop();
+  }
+
   svgEl.addEventListener('click', onClick);
   scheduleDrop(true);
+  scheduleSquirrel(true);
   place();
   setPose('sit');
   yPlace();
@@ -972,6 +1173,8 @@ export function startYard(
     token++;
     clearTimeout(idleTimer);
     clearTimeout(dropTimer);
+    clearTimeout(squirrelTimer);
+    cancelAnimationFrame(sqRaf);
     clearTimeout(yTimer);
     cancelAnimationFrame(raf);
     cancelAnimationFrame(yRaf);

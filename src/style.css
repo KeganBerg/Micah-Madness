@@ -1214,6 +1214,16 @@ h2.center { margin: 2px 0 6px; }
 @keyframes owl-flap { 50% { transform: scaleY(-.7); } }
 
 /* Yard: things falling from the sky */
+.fence-squirrel { cursor: pointer; }
+.fs-body { transform-box: fill-box; transform-origin: 50% 100%; }
+.fs-body.run { animation: fs-run .22s ease-in-out infinite; }
+.fs-body.sit .fs-tail { transform-box: fill-box; transform-origin: 100% 100%; animation: fs-flick .4s ease-in-out infinite alternate; }
+.fence-squirrel.startle .fs-flip { animation: fs-startle .45s ease-out; }
+.fs-pop { font: 900 16px var(--font-display); fill: #ffd23f; stroke: #173a52; stroke-width: 4px; paint-order: stroke; opacity: 0; pointer-events: none; }
+.fs-pop.show { animation: ym-emote 1s ease-out forwards; }
+@keyframes fs-run { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px) rotate(-4deg); } }
+@keyframes fs-flick { to { transform: rotate(14deg); } }
+@keyframes fs-startle { 0% { transform: none; } 40% { transform: translateY(-16px); } 100% { transform: none; } }
 .snack { cursor: pointer; }
 .snack-fall { animation: snack-fall .7s cubic-bezier(.5, 0, .7, 1) both; }
 .snack-fall .snack-art { transform-box: fill-box; transform-origin: 50% 100%; animation: snack-land .45s ease-out .7s both; }
