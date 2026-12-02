@@ -12,6 +12,8 @@ import { LEVELS, isMergeId } from '../src/levels';
 import { WINTER_LEVELS } from '../src/winter';
 import { ARK_LEVELS } from '../src/ark';
 import { play, summarize } from './sim';
+import { POOL } from '../src/puzzle-pool';
+import { makePuzzle } from '../src/puzzles';
 
 test.skipIf(!process.env.SIM)('simulate win rates', () => {
   const out: string[] = [];
@@ -37,3 +39,13 @@ test('the bot can win every level', () => {
     if (!won) throw new Error(`L${lv.id} was not won in 25 bot runs`);
   }
 }, 120000);
+
+// The same for every Daily and Endless puzzle, at its Daily move limit.
+test('the bot can win every Daily and Endless puzzle', () => {
+  for (const [seed, moves] of POOL) {
+    const lv = { ...makePuzzle(seed), moves: moves[2] };
+    let won = false;
+    for (let t = 0; t < 25 && !won; t++) won = play(lv).won;
+    if (!won) throw new Error(`puzzle ${seed} was not won in 25 bot runs`);
+  }
+}, 300000);

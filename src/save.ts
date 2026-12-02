@@ -44,6 +44,9 @@ export interface SaveData {
   ark: number[];
   /** The day (YYYY-MM-DD, local) Micah buried the thing in her dig spot ('' before the first one). */
   dig: string;
+  /** Daily and Endless Walks: the day last won, Daily streak, best Endless stage, and the walk in progress
+   * (stage to play next and its seed; stage 0 = none). */
+  walks: { won: string; streak: number; best: number; stage: number; seed: number };
   /** Micah's Workshop (the merge board), once it has been opened. Checked by cleanCraft in craft.ts. */
   craft?: CraftSave;
   /** Cloud save: the secret code this save syncs under ('' when off). */
@@ -92,6 +95,7 @@ export function freshSave(): SaveData {
     winter: { season: 0, won: [] },
     ark: [],
     dig: '',
+    walks: { won: '', streak: 0, best: 0, stage: 0, seed: 0 },
     cloud: '',
     savedAt: 0,
   };
@@ -185,6 +189,16 @@ export function migrate(raw: unknown): SaveData {
     })(),
     ark: Array.isArray(d.ark) ? [...new Set(d.ark.map((x) => num(x, 1, 99)).filter((x): x is number => x !== undefined))].sort((a, b) => a - b) : [],
     dig: typeof d.dig === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.dig) ? d.dig : '',
+    walks: (() => {
+      const w = (d.walks && typeof d.walks === 'object' ? d.walks : {}) as Record<string, unknown>;
+      return {
+        won: typeof w.won === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.won) ? w.won : '',
+        streak: num(w.streak, 0, 99999) ?? 0,
+        best: num(w.best, 0, 99999) ?? 0,
+        stage: num(w.stage, 0, 99999) ?? 0,
+        seed: num(w.seed, 0, 2 ** 32) ?? 0,
+      };
+    })(),
     cloud: typeof d.cloud === 'string' && /^[A-HJ-NP-Z2-9]{10}$/.test(d.cloud) ? d.cloud : '',
     savedAt: num(d.savedAt) ?? 0,
   };
@@ -388,6 +402,13 @@ export function mergeSaves(local: SaveData, remote: SaveData): SaveData {
     winter,
     ark: [...new Set([...local.ark, ...remote.ark])].sort((a, b) => a - b),
     dig: later(local.dig, remote.dig),
+    walks: {
+      ...(local.walks.won === later(local.walks.won, remote.walks.won) ? local.walks : remote.walks),
+      best: Math.max(local.walks.best, remote.walks.best),
+      // The walk in progress comes from this device.
+      stage: local.walks.stage,
+      seed: local.walks.seed,
+    },
     cloud: local.cloud || remote.cloud,
     // The workshop board can't be merged cell by cell: keep the newer board, and every discovery from both.
     ...(newer.craft || older.craft

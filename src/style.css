@@ -1381,7 +1381,7 @@ html.full-app, html.full-app body { overflow: hidden; }
 
 /* The map's event chips (Weekly Walk, Noah's Ark, Micah's Winter) share one row at the bottom of the map.
    With two or more open they shrink to icon + short name, so the row stays one chip tall on any phone. */
-.event-tray { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); z-index: 3; display: flex; gap: var(--s2); pointer-events: none; }
+.event-tray { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); z-index: 3; display: flex; flex-wrap: wrap-reverse; gap: var(--s2); pointer-events: none; }
 .event-chip {
   pointer-events: auto; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; min-height: 44px; border-radius: 999px;
   color: #173a52; text-align: left;
@@ -1599,3 +1599,28 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 .photo-btns { display: flex; gap: var(--s2); }
 .photo-btns .btn { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .yard-frame.flash::after { animation-duration: .01s; } }
+
+/* Daily and Endless Walks (after the map) */
+.walks-chip { background: #3aa0a0; color: #fff; box-shadow: 0 4px 0 #237070, 0 8px 20px #0004; text-align: left; }
+.walks-chip .walk-icon { width: 28px; height: 28px; }
+.walks-chip:not(.done) .walk-icon { animation: wiggle 1.7s ease-in-out infinite; }
+.walks-chip span { display: grid; line-height: 1.1; }
+.walks-chip b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
+.walks-chip small { font-size: 11px; font-weight: 800; opacity: .9; }
+.walks-chip.done { background: #fff; color: #173a52; box-shadow: 0 4px 0 #9fb4c4, 0 8px 20px #0003; }
+.walk-card { display: grid; gap: 10px; padding: 12px; margin-top: 10px; border-radius: 16px; background: var(--panel-2); }
+.walk-card h3 { margin: 0; }
+.walk-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.walk-top small { font-size: 12px; font-weight: 800; color: var(--muted); }
+.walk-goals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.walk-goals li { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #fff; }
+.walk-goals .goal-icon { width: 32px; height: 32px; }
+.walk-goals .walk-moves { width: auto; padding: 0 10px; line-height: 1; }
+.walk-goals .walk-moves b { font: 400 18px var(--font-display); }
+.walk-goals .walk-moves small { font-size: 10px; font-weight: 800; color: var(--muted); }
+.walk-note { margin: 0; font-size: var(--fs-sm); }
+.walk-note .biscuit-icon { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin: 0 2px; }
+.walk-streak { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #ffd23f; color: #173a52; font-size: 12px; font-weight: 800; }
+.walk-card .pair { display: flex; gap: 8px; }
+.walk-card .pair .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .walks-chip .walk-icon { animation: none; } }
