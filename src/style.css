@@ -1648,3 +1648,24 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 .walk-card .pair { display: flex; gap: 8px; }
 .walk-card .pair .btn { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .walks-chip .walk-icon { animation: none; } }
+
+/* New Year's: fireworks over the Yard after dark, and the winter wrap-up card. */
+.fw .fw-trail { stroke-dasharray: 120; stroke-dashoffset: 120; opacity: 0; animation: fw-trail 5s var(--fw-d, 0s) ease-out infinite; }
+.fw .fw-burst { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; animation: fw-burst 5s var(--fw-d, 0s) ease-out infinite; }
+.fw-tap .fw-burst { animation: fw-burst-once 1.6s ease-out forwards; }
+@keyframes fw-trail { 0% { stroke-dashoffset: 120; opacity: .9; } 14% { stroke-dashoffset: 0; opacity: .8; } 20%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes fw-burst { 0%, 15% { transform: scale(0); opacity: 0; } 18% { opacity: 1; } 34% { transform: scale(1); opacity: 1; } 52%, 100% { transform: scale(1.15) translateY(4px); opacity: 0; } }
+@keyframes fw-burst-once { 0% { transform: scale(0); opacity: 1; } 40% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.18) translateY(5px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fw .fw-trail { animation: none; opacity: 0; }
+  .fw .fw-burst, .fw-tap .fw-burst { animation: none; transform: none; opacity: .85; }
+}
+.wrap-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.wrap-stats div { display: grid; justify-items: center; padding: 10px 8px; border-radius: 16px; background: var(--panel-2); line-height: 1.15; }
+.wrap-stats b { font-size: 24px; }
+.wrap-stats small { font-size: 13px; opacity: .8; }
+.wrap-gifts { display: grid; gap: 8px; margin-bottom: 12px; }
+.wrap-gifts .winter-hello-gift { margin-bottom: 0; }
+.wrap-gifts .winter-hello-gift.missed img { filter: grayscale(1); opacity: .5; animation: none; }
+.wrap-biscuit { width: 72px; height: 56px; display: grid; place-items: center; flex: none; }
+.wrap-biscuit svg { width: 44px; height: 44px; }
