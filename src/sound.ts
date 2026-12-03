@@ -396,6 +396,12 @@ const effects = {
   rustle() {
     [0, 50, 110].forEach((ms) => later(ms, () => noise(0.06, 0.07, 'bandpass', 2200, 5000)));
   },
+  /** A New Year's firework: a soft whistle up, a gentle pop, then crackles. Kept quiet for Micah's ears. */
+  firework() {
+    tone(900, 0.4, 'sine', 0.03, 2000);
+    later(420, () => noise(0.32, 0.12, 'lowpass', 500, 120));
+    [520, 600, 690, 760].forEach((ms) => later(ms, () => noise(0.04, 0.05, 'highpass', 5000)));
+  },
   /** Micah's paws on the map path. */
   step() {
     noise(0.04, 0.08, 'lowpass', 500);

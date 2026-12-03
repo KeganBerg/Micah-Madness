@@ -4,6 +4,7 @@
 import { GROUND, START, placeDecor, type YardArea, type YardLayout, type YardTime } from './yard';
 import { SNACKS, type Snack } from './snacks';
 import { CHASE_MS, FENCE_TOP, MAX_BOOPS, SQUIRREL_SVG } from './squirrel';
+import { FIREWORK_COLOURS, burstSVG } from './newyear';
 
 export interface RoamSounds {
   bark(): void;
@@ -13,6 +14,7 @@ export interface RoamSounds {
   splash(): void;
   select(): void;
   squirrel?(): void;
+  firework?(): void;
 }
 
 type Pose = 'walk' | 'run' | 'sniff' | 'nap' | 'eat' | 'dig' | 'jump' | 'sit' | 'scratch' | '';
@@ -105,6 +107,8 @@ export interface YardHooks {
   onBoop?: (n: number) => void;
   /** The squirrel left the fence after n boops. */
   onSquirrel?: (boops: number) => void;
+  /** A firework was set off over the Yard (New Year's night). */
+  onFirework?: () => void;
 }
 
 export interface YardOptions {
@@ -116,6 +120,8 @@ export interface YardOptions {
   layout?: YardLayout;
   /** Preview (?squirrel): the fence squirrel shows up right away. */
   squirrelSoon?: boolean;
+  /** New Year's night: tapping the sky sets off a firework. */
+  fireworks?: boolean;
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -903,11 +909,37 @@ export function startYard(
       return;
     }
     const p = toSvg(e);
+    if (opts.fireworks && p.y < Math.min(84, GRASS.y0 - 8)) {
+      launchFirework(p.x, p.y);
+      return;
+    }
     command(async (t) => {
       onTop = null;
       if (await moveTo(p.x, p.y + 20, t, 150)) setPose('sniff');
     });
   };
+
+  // ── New Year's night: a tap on the sky sets off one more firework, and Micah watches. ──
+  let fwCount = 0;
+  function launchFirework(fx: number, fy: number): void {
+    const layer = svgEl.querySelector('.fireworks');
+    if (!layer) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'fw-tap');
+    g.setAttribute('transform', `translate(${fx.toFixed(1)} ${fy.toFixed(1)})`);
+    g.innerHTML = burstSVG(FIREWORK_COLOURS[fwCount++ % FIREWORK_COLOURS.length], 20 + Math.random() * 10);
+    layer.appendChild(g);
+    setTimeout(() => g.remove(), 1700);
+    sfx.firework?.();
+    hooks.onFirework?.();
+    command(async (t) => {
+      onTop = null;
+      face(fx < x);
+      setPose('sit');
+      if (!(await wait(450, t))) return;
+      say(fwCount % 4 === 0 ? '!' : '\u2728');
+    });
+  }
 
   // ── Things fall from the sky. Tap them before Micah gets there, because she will eat anything. ──
   let dropTimer = 0;

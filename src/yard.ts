@@ -7,6 +7,7 @@ import { noahsArk } from './scenery';
 import { SNACKS } from './snacks';
 import { moundSVG } from './dig';
 import { presentSVG } from './advent';
+import { fireworks } from './newyear';
 import type { Season } from './season';
 
 export type YardArea = 'back' | 'yoshi' | 'garden' | 'porch' | 'lake' | 'treehouse';
@@ -499,7 +500,10 @@ export function placeDecor(layout: YardLayout = {}): Decor[] {
 
 // ───────────────────────────── the scene ─────────────────────────────
 
-const sky = (time: YardTime): string => {
+/** New Year's fireworks for the scene being drawn; yardScene sets it, sky() draws them behind everything else. */
+let skyFireworks = '';
+const sky = (time: YardTime): string => skyArt(time) + skyFireworks;
+const skyArt = (time: YardTime): string => {
   if (time === 'night')
     return `<rect width="360" height="96" fill="#0f2537"/><rect y="46" width="360" height="50" fill="#14324a"/>
       ${Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 67) % 355 + 4}" cy="${(i * 29) % 52 + 4}" r="${i % 4 ? 1 : 1.7}" fill="#fff" opacity=".8"/>`).join('')}
@@ -924,6 +928,8 @@ export interface SceneOptions {
   layout?: YardLayout;
   /** Spring (blossom, flowers, tulips) or fall (orange leaves, a leaf pile). Ignored when snowy. */
   season?: Season;
+  /** New Year's: fireworks in the sky after dark. */
+  fireworks?: boolean;
 }
 
 /** One part of the yard, with bought items drawn and the rest shown as empty spots.
@@ -933,6 +939,7 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
   const snowy = !!opts.snowy;
   const placed = placeDecor(opts.layout);
   look = snowy ? 'winter' : opts.season ?? 'summer';
+  skyFireworks = opts.fireworks && time !== 'day' ? fireworks(88) : '';
   const here = placed.filter((d) => d.area === area);
   const items = here.map((d) => {
     const has = owned.includes(d.id);

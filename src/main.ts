@@ -82,6 +82,7 @@ import {
 import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
+import { ADVENT_STAR, NEW_YEAR_HAT, PER_PRESENT, claimWrapUp, newYearNight, wrapUpDue, type WrapUp } from './newyear';
 import { chaseText, finishChase } from './squirrel';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
 import { YOSHI_YARD } from './yoshi';
@@ -165,8 +166,16 @@ const WINTER_PREVIEW = (() => {
     return false;
   }
 })();
+/** ?newyear in the address previews New Year's: fireworks in the Yard at night, and the winter wrap-up card. */
+const NEWYEAR_PREVIEW = (() => {
+  try {
+    return new URLSearchParams(location.search).has('newyear');
+  } catch {
+    return false;
+  }
+})();
 /** ?spring, ?fall, ?summer or ?winter previews that season in the Yard. */
-const SEASON_PREVIEW = seasonPreview() ?? (WINTER_PREVIEW ? 'winter' : null);
+const SEASON_PREVIEW = seasonPreview() ?? (WINTER_PREVIEW || NEWYEAR_PREVIEW ? 'winter' : null);
 
 /** ?advent=N shows that day's present in the Yard; ?winter shows today's. */
 const ADVENT_PREVIEW: number | boolean = (() => {
@@ -434,6 +443,20 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
     window.setTimeout(() => {
       if (screen.isConnected && !document.querySelector('.modal')) showWinterHello(hello);
     }, 1200);
+  }
+  // From New Year's Eve: the winter wrap-up, once, on the first visit (however late that is).
+  else if (wrapUpDue(save, new Date(), NEWYEAR_PREVIEW)) {
+    // It waits for the daily treat (or anything else on screen) to be closed first.
+    const tryWrap = (left: number) => {
+      if (!screen.isConnected) return;
+      if (document.querySelector('.modal')) {
+        if (left > 0) window.setTimeout(() => tryWrap(left - 1), 700);
+        return;
+      }
+      const w = wrapUpDue(save, new Date(), NEWYEAR_PREVIEW);
+      if (w) showWrapUp(w);
+    };
+    window.setTimeout(() => tryWrap(400), 1200);
   }
   // A freshly finished area shows off its sticker, once nothing else is on screen.
   else if (freshStickers(save).length) {
@@ -737,7 +760,7 @@ const ateList = (): string[] => SNACKS.filter((s) => (save.tally[`ate:${s.id}`] 
 /** The yard follows the real clock. ?yardtime=day|dusk|night previews the others. */
 function currentYardTime(): YardTime {
   const q = new URLSearchParams(location.search).get('yardtime');
-  return q === 'day' || q === 'dusk' || q === 'night' ? q : yardTime();
+  return q === 'day' || q === 'dusk' || q === 'night' ? q : NEWYEAR_PREVIEW ? 'night' : yardTime();
 }
 
 const ITEM_LINES: Record<string, string[]> = {
@@ -770,6 +793,8 @@ function showYard(): void {
   const season = yardSeason(new Date(), SEASON_PREVIEW);
   const snowy = season === 'winter';
   const giftDay = adventReady(save, new Date(), ADVENT_PREVIEW);
+  const newYear = newYearNight(new Date(), NEWYEAR_PREVIEW);
+  const fireworks = newYear && time !== 'day' && area.id !== 'porch';
   const nextLocked = AREAS.find((a) => !areaOpen(a, save.stars));
   const tabs = AREAS.map((a) => {
     const open = areaOpen(a, save.stars);
@@ -783,12 +808,16 @@ function showYard(): void {
       ? '<b>A present for Micah!</b> Tap it.'
       : area.id === 'back' && digReady
       ? '<b>Micah buried something!</b> Tap the mound.'
+      : fireworks
+      ? '<b>Happy New Year!</b> Tap the sky for fireworks.'
+      : newYear
+      ? '<b>Happy New Year!</b> Fireworks tonight.'
       : 'Tap anything to play. Catch falling things before Micah eats them.';
   const now = new Date();
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
   const cap = photoCap ?? caps[0];
-  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `
@@ -1018,7 +1047,7 @@ function showYard(): void {
       if (first && shelf) shelf.innerHTML = museum(ateList());
       if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
     },
-  }, { area: area.id, time, snowy, layout: save.layout, squirrelSoon: new URLSearchParams(location.search).has('squirrel') });
+  }, { area: area.id, time, snowy, layout: save.layout, squirrelSoon: new URLSearchParams(location.search).has('squirrel'), fireworks });
   const snowCanvas = screen.querySelector<HTMLCanvasElement>('.yard-snow');
   if (snowCanvas) {
     const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!, season === 'fall' ? 'leaves' : season === 'spring' ? 'petals' : 'snow');
@@ -1890,6 +1919,60 @@ function showArk(): void {
     b.addEventListener('click', () => (m.remove(), showLevelIntro(ARK_LEVELS[Number(b.dataset.n) - 1]))),
   );
   m.querySelector('[data-act="go"]')?.addEventListener('click', () => (m.remove(), showLevelIntro(ARK_LEVELS[next - 1])));
+}
+
+/** New Year's: how Micah's Winter went, and its prizes. In the ?newyear preview nothing is saved. */
+function showWrapUp(w: WrapUp): void {
+  const got = NEWYEAR_PREVIEW ? { hat: !save.wardrobe.includes(NEW_YEAR_HAT), star: w.star && !save.wardrobe.includes(ADVENT_STAR) } : claimWrapUp(save, w);
+  if (!got) return;
+  if (!NEWYEAR_PREVIEW) persist(save);
+  sfx.popper();
+  window.setTimeout(() => sfx.star(3), 250);
+  const gift = (id: string, name: string, line: string, missed = false) =>
+    `<div class="winter-hello-gift${missed ? ' missed' : ''}"><img src="${costumeUrl(id)}" alt="Micah in the ${name}"><span><b>${name}</b><small>${line}</small></span></div>`;
+  const fireworksNow = newYearNight(new Date(), NEWYEAR_PREVIEW) && currentYardTime() !== 'day';
+  const m = modal(`
+    <div class="modal-head">
+      <img class="modal-avatar cheer" src="${costumeUrl(NEW_YEAR_HAT)}" alt="Micah in a New Year top hat">
+      <div><p class="eyebrow">Happy New Year!</p><h2>Micah’s Winter, wrapped</h2></div>
+      <button class="close" aria-label="Close">${UI.close}</button>
+    </div>
+    <div class="wrap-stats">
+      <div><b>${w.opened}/24</b><small>presents opened</small></div>
+      <div><b>${w.won}/${WINTER_COUNT}</b><small>snowy levels won</small></div>
+    </div>
+    <div class="wrap-gifts">
+      ${w.biscuits ? `<div class="winter-hello-gift"><span class="wrap-biscuit">${icon('biscuit', 'booster-icon')}</span><span><b>+${w.biscuits} biscuits</b><small>${PER_PRESENT} for every present</small></span></div>` : ''}
+      ${gift(NEW_YEAR_HAT, 'New Year Top Hat', got.hat ? 'New in Micah’s Closet' : 'Already in her Closet')}
+      ${w.star
+        ? gift(ADVENT_STAR, 'Tree Topper', got.star ? 'All 24 opened! New in her Closet' : 'Already in her Closet')
+        : gift(ADVENT_STAR, 'Tree Topper', 'Open all 24 presents next December', true)}
+    </div>
+    <div class="actions">
+      ${save.costume === NEW_YEAR_HAT ? '' : '<button class="btn" data-act="wear">Put the top hat on Micah</button>'}
+      ${fireworksNow ? '<button class="btn secondary" data-act="yard">See the fireworks</button>' : '<button class="btn secondary" data-act="ok">Back to the map</button>'}
+    </div>`, () => {});
+  const close = () => m.remove();
+  m.querySelector('.close')!.addEventListener('click', close);
+  m.querySelector('[data-act="ok"]')?.addEventListener('click', close);
+  m.querySelector('[data-act="yard"]')?.addEventListener('click', () => {
+    m.remove();
+    yardArea = 'back';
+    showYard();
+  });
+  m.querySelector('[data-act="wear"]')?.addEventListener('click', () => {
+    if (!save.wardrobe.includes(NEW_YEAR_HAT)) {
+      // Preview only: the hat isn't really Micah's yet.
+      m.remove();
+      toast('Preview: the top hat arrives on New Year’s Eve.');
+      return;
+    }
+    save.costume = NEW_YEAR_HAT;
+    persist(save);
+    m.remove();
+    showMap();
+    toast('<span>Micah is wearing her <b>New Year Top Hat</b>. Fancy!</span>');
+  });
 }
 
 /** Once a winter: the snow has arrived, here is a gift, and here are the snowy levels. */

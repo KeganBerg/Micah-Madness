@@ -200,6 +200,23 @@ const elfHat = `
   <circle cx="90" cy="28" r="4.4" fill="#ffd23f" stroke="#b58a00" stroke-width="1.5"/>
   <path d="M87.4 29 H92.6" stroke="#b58a00" stroke-width="1.2"/>`;
 
+// New Year's: a shiny top hat for everyone who played Micah's Winter, and a gold tree-topper star
+// on a headband for opening every advent present.
+const topHat = `
+  <g transform="rotate(-8 50 22)">
+    <path d="M24 27 Q50 20 76 27 Q78 32 50 32 Q22 32 24 27 Z" fill="#15171b" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M34 27 L36 2 Q50 -1 64 2 L66 27 Q50 30 34 27 Z" fill="#1d2028" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M35.2 19 Q50 22 64.8 19 L65.4 25 Q50 28 34.6 25 Z" fill="#e8352f"/>
+    <path d="M40 6 Q41 14 40 22" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".35"/>
+    <path d="M58 9 l1.6 3.4 3.6 .5 -2.6 2.5 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.5 3.6 -.5 Z" fill="#ffd23f" stroke="#b58a00" stroke-width="1"/>
+  </g>`;
+const topperStar = `
+  <path d="M29 30 Q50 14 71 30" fill="none" stroke="#e8352f" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M50 22 V12" stroke="#b58a00" stroke-width="2.5"/>
+  <path d="M50 -6 l5.4 10.9 12 1.7 -8.7 8.5 2.1 12 -10.8 -5.7 -10.8 5.7 2.1 -12 -8.7 -8.5 12 -1.7 Z" fill="#ffd23f" stroke="#b58a00" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M45 6 Q48 2 52 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
+  <g fill="#fff"><circle cx="30" cy="8" r="1.6"/><circle cx="72" cy="12" r="1.3"/><circle cx="66" cy="-2" r="1.1"/></g>`;
+
 export const COSTUMES: Costume[] = [
   { id: 'lobster', name: 'Lobster Suit', desc: 'The classic. Claws and all.', unlock: { free: true } },
   { id: 'cap', name: 'Orange Cap', desc: 'Her everyday look.', unlock: { free: true }, front: cap },
@@ -217,6 +234,8 @@ export const COSTUMES: Costume[] = [
   { id: 'santa', name: 'Santa Hat', desc: 'For finishing all of Micah\u2019s Winter. Ho ho woof.', unlock: { winter: 15 }, suit: winterScarf, front: santaHat },
   { id: 'scarf', name: 'Holiday Knits', desc: 'A bobble hat and scarf, knitted in lobster red. A December gift for Micah.', unlock: { gift: 'winter' }, suit: knitScarf, front: bobbleHat },
   { id: 'elf', name: 'Elf Hat', desc: 'From the last present in the advent calendar.', unlock: { gift: 'advent' }, front: elfHat },
+  { id: 'tophat', name: 'New Year Top Hat', desc: 'A New Year\u2019s gift for playing Micah\u2019s Winter.', unlock: { gift: 'newyear' }, front: topHat },
+  { id: 'topper', name: 'Tree Topper', desc: 'For opening all 24 advent presents. The star of the show.', unlock: { gift: 'advent24' }, front: topperStar },
   { id: 'bandit', name: 'Bandit Mask', desc: 'An honorary Noah\u2019s Ark raccoon. She fits right in.', unlock: { ark: 5 }, back: banditTail, front: banditMask },
   { id: 'hardhat', name: 'Hard Hat', desc: 'For surviving every level at Noah\u2019s Ark. Safety first, snacks second.', unlock: { ark: 10 }, front: hardHat },
   { id: 'champion', name: 'Champion', desc: 'For walking all the way home, from the backyard to the front porch. The goodest girl.', unlock: { level: 80 }, suit: championSash, front: championMedal },
@@ -258,7 +277,11 @@ export function unlockText(c: Costume): string {
   if ('free' in c.unlock) return 'Free';
   if ('level' in c.unlock) return `Clear level ${c.unlock.level}`;
   if ('weekly' in c.unlock) return `Win ${c.unlock.weekly} Weekly Walks`;
-  if ('gift' in c.unlock) return c.unlock.gift === 'advent' ? 'Open the 24 December present' : 'A December gift';
+  if ('gift' in c.unlock)
+    return c.unlock.gift === 'advent' ? 'Open the 24 December present'
+      : c.unlock.gift === 'advent24' ? 'Open all 24 advent presents'
+      : c.unlock.gift === 'newyear' ? 'A New Year\u2019s gift'
+      : 'A December gift';
   if ('winter' in c.unlock) return c.unlock.winter >= 15 ? 'Finish Micah\u2019s Winter (December)' : `Win ${c.unlock.winter} levels of Micah\u2019s Winter`;
   if ('ark' in c.unlock) return c.unlock.ark >= 10 ? 'Win every Noah\u2019s Ark level' : `Win ${c.unlock.ark} Noah\u2019s Ark levels`;
   return `${c.unlock.biscuits} biscuits`;
