@@ -85,6 +85,7 @@ import { adventReady, adventText, openAdvent } from './advent';
 import { ADVENT_STAR, NEW_YEAR_HAT, PER_PRESENT, claimWrapUp, newYearNight, wrapUpDue, type WrapUp } from './newyear';
 import { chaseText, finishChase } from './squirrel';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
+import { CARE, CARE_ICONS, careLine, careOpen, careToday, doCare } from './care';
 import { YOSHI_YARD } from './yoshi';
 import { BUTTERCUP_YARD } from './buttercup';
 import { runLaunch } from './launch';
@@ -822,7 +823,13 @@ function showYard(): void {
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
   const cap = photoCap ?? caps[0];
-  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && area.id !== 'living' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const cared = careToday(save);
+  const careTray = yardPhoto || yardArrange ? '' : `<div class="care-tray" role="group" aria-label="Care for Micah">${CARE.map((c) => {
+    const open = careOpen(c.id, time);
+    const did = cared.includes(c.id);
+    return `<button class="care-btn${did ? ' done' : ''}${open ? '' : ' shut'}" data-care="${c.id}" aria-label="${c.name}${did ? ', done today' : open ? '' : ', after sunset'}">${CARE_ICONS[c.id]}</button>`;
+  }).join('')}</div>`;
+  const sceneHtml = `<div class="yard-frame">${careTray}${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && area.id !== 'living' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `
@@ -1061,6 +1068,28 @@ function showYard(): void {
       if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
     },
   }, { area: area.id, time, snowy, layout: save.layout, squirrelSoon: new URLSearchParams(location.search).has('squirrel'), fireworks });
+  const yardCtl = yardArrange ? null : (stopRoam as ReturnType<typeof startYard>);
+  screen.querySelectorAll<HTMLButtonElement>('.care-btn').forEach((b) =>
+    b.addEventListener('click', () => {
+      const id = b.dataset.care as (typeof CARE)[number]['id'];
+      if (!careOpen(id, time)) {
+        sfx.select();
+        toast('Bedtime is after sunset.');
+        return;
+      }
+      const paid = doCare(save, id, time);
+      const tags = awardBadges(save);
+      persist(save);
+      haptic.tick();
+      yardCtl?.care(id);
+      b.classList.add('done');
+      b.setAttribute('aria-label', `${CARE.find((c) => c.id === id)!.name}, done today`);
+      if (paid) sfx.coin();
+      const line = careLine(id, paid, save.tally.cares ?? 0);
+      toast(paid ? `${icon('biscuit', 'biscuit-icon')} ${line} +${paid}` : line);
+      if (tags.length) window.setTimeout(() => celebrate(tags), 1400);
+    }),
+  );
   const snowCanvas = screen.querySelector<HTMLCanvasElement>('.yard-snow');
   if (snowCanvas) {
     const stopSnow = startSnow(snowCanvas, screen.querySelector<HTMLElement>('.yard-frame')!, season === 'fall' ? 'leaves' : season === 'spring' ? 'petals' : 'snow');

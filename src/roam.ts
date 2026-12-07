@@ -5,6 +5,7 @@ import { GROUND, START, placeDecor, type YardArea, type YardLayout, type YardTim
 import { SNACKS, type Snack } from './snacks';
 import { CHASE_MS, FENCE_TOP, MAX_BOOPS, SQUIRREL_SVG } from './squirrel';
 import { FIREWORK_COLOURS, burstSVG } from './newyear';
+import { BLANKET, BRUSH, WATER_BOWL, type CareId } from './care';
 
 export interface RoamSounds {
   bark(): void;
@@ -19,7 +20,7 @@ export interface RoamSounds {
   crackle?(): void;
 }
 
-type Pose = 'walk' | 'run' | 'sniff' | 'nap' | 'eat' | 'dig' | 'jump' | 'sit' | 'scratch' | '';
+type Pose = 'walk' | 'run' | 'sniff' | 'nap' | 'eat' | 'dig' | 'jump' | 'sit' | 'scratch' | 'tucked' | '';
 
 /** Where Micah stands to use each item, relative to the item's 100x100 art box. */
 const SPOTS: Record<string, { x: number; y: number; on?: boolean }> = {
@@ -137,6 +138,9 @@ export interface YardOptions {
   /** New Year's night: tapping the sky sets off a firework. */
   fireworks?: boolean;
 }
+/** What startYard hands back: call it to stop the yard; care() plays a care moment. */
+export type YardControl = (() => void) & { care: (id: CareId) => void };
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -146,7 +150,7 @@ export function startYard(
   sfx: RoamSounds,
   hooks: YardHooks = {},
   opts: YardOptions = { area: 'back', time: 'day' },
-): () => void {
+): YardControl {
   const GRASS = GROUND[opts.area];
   // The yard's things where the player has put them (Micah and Yoshi go to them there).
   const DECOR = placeDecor(opts.layout);
@@ -250,7 +254,8 @@ export function startYard(
       if (el === yb) return by;
       return Number((el as SVGGElement).dataset.bottom);
     };
-    const all: Element[] = [...items, ym, ...(yy ? [yy] : []), ...(yb ? [yb] : [])];
+    const props = [...layer.querySelectorAll<SVGGElement>(':scope > .care-prop')];
+    const all: Element[] = [...items, ...props, ym, ...(yy ? [yy] : []), ...(yb ? [yb] : [])];
     const now = [...layer.children].filter((c) => all.includes(c));
     const want = [...all].sort((a, b) => depth(a) - depth(b));
     if (want.every((el, i) => el === now[i])) return;
@@ -1467,7 +1472,165 @@ export function startYard(
   bSetPose('sit');
   if (!reduced && yb) bTimer = window.setTimeout(() => bCommand(bIdle), 3400);
 
-  return () => {
+  // ── Care moments: fresh water, a brush, a tuck-in. Yoshi and Buttercup join in. ──
+  const NS = 'http://www.w3.org/2000/svg';
+  /** A care prop: in the yard layer at (px, py), or (with `onMicah`) riding along on Micah. */
+  function careProp(art: string, cls: string, px = 0, py = 0, onMicah = false): SVGGElement {
+    svgEl.querySelectorAll(`.care-prop.${cls}`).forEach((el) => el.remove());
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', `care-prop ${cls}`);
+    g.setAttribute('pointer-events', 'none');
+    if (!onMicah) g.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
+    g.dataset.bottom = String(py);
+    g.innerHTML = art;
+    if (onMicah) flip.append(g);
+    else {
+      layer.append(g);
+      restack();
+    }
+    return g;
+  }
+  const fadeOut = (g: Element | null | undefined, ms = 500) => {
+    if (!g) return;
+    g.classList.add('going');
+    setTimeout(() => g.remove(), ms);
+  };
+  /** Little tufts of fur drifting off while she's brushed. */
+  function tufts(): void {
+    for (let i = 0; i < 5; i++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('class', 'care-tuft');
+      c.setAttribute('cx', rand(-14, 14).toFixed(0));
+      c.setAttribute('cy', rand(-50, -30).toFixed(0));
+      c.setAttribute('r', rand(1.6, 2.8).toFixed(1));
+      c.style.setProperty('--dx', `${rand(-26, 26).toFixed(0)}px`);
+      c.style.animationDelay = `${i * 140}ms`;
+      flip.append(c);
+      setTimeout(() => c.remove(), 2200);
+    }
+  }
+
+  function care(id: CareId): void {
+    svgEl.querySelectorAll('.care-prop').forEach((el) => el.remove());
+    if (id === 'water') {
+      command(async (t) => {
+        onTop = null;
+        // The bowl goes down on open ground near her and fills right up.
+        const wx = clamp(x + (x > (GRASS.x0 + GRASS.x1) / 2 ? -34 : 34), GRASS.x0 + 24, GRASS.x1 - 24);
+        const wy = clamp(y + 4, GRASS.y0 + 14, GRASS.y1 - 4);
+        const bowl = careProp(WATER_BOWL, 'care-bowl', wx, wy);
+        sfx.splash();
+        bowl.classList.add('fill');
+        face(wx < x);
+        setPose('sit');
+        say('!');
+        if (!(await wait(1000, t))) return fadeOut(bowl);
+        if (!(await moveTo(wx + (wx < x ? 22 : -22), wy - 1, t, 90))) return fadeOut(bowl);
+        face(wx < x);
+        setPose('eat');
+        for (let i = 0; i < 3; i++) {
+          sfx.splash();
+          if (!(await wait(600, t))) return fadeOut(bowl);
+        }
+        say('slurp');
+        setPose('sit');
+        // Buttercup hops over for a sip too.
+        if (yb) {
+          bCommand(async (bt) => {
+            const side = wx < x ? -20 : 20;
+            if (!(await bMoveTo(wx + side, wy + 2, bt))) return;
+            bFace(side > 0);
+            bSetPose('nibble');
+            await bWait(1800, bt);
+            bSetPose('sit');
+          });
+        }
+        if (!(await wait(2600, t))) return fadeOut(bowl);
+        say('\u2665');
+        if (!(await wait(1600, t))) return fadeOut(bowl);
+        fadeOut(bowl);
+      });
+    } else if (id === 'brush') {
+      command(async (t) => {
+        onTop = null;
+        setPose('sit');
+        const brush = careProp(`<g class="care-brushing">${BRUSH}</g>`, 'care-brush', 0, 0, true);
+        sfx.whoosh();
+        // Yoshi has a little groom of her own nearby.
+        if (yy) {
+          yCommand(async (yt) => {
+            yOn = null;
+            const side = x < yx ? 44 : -44;
+            if (!(await yMoveTo(x + side, y + 4, yt))) return;
+            yFace(side > 0);
+            ySetPose('groom');
+            await yWait(2600, yt);
+            ySetPose('sit');
+            ySay('\u2665');
+          });
+        }
+        for (let i = 0; i < 3; i++) {
+          tufts();
+          if (!(await wait(900, t))) return fadeOut(brush);
+          sfx.whoosh();
+        }
+        fadeOut(brush);
+        setPose('scratch');
+        if (!(await wait(800, t))) return;
+        setPose('jump');
+        say('\u2665');
+        sfx.bark();
+        if (!(await wait(900, t))) return;
+        setPose('sit');
+      });
+    } else {
+      command(async (t) => {
+        // Off to the comfiest spot here (or right where she is), then under her blanket.
+        onTop = null;
+        const nap = ['bed', 'beanbag', 'rug', 'stove'].map((n) => built.find((d) => d.id === n)).find((d) => d);
+        if (nap) {
+          const sp = SPOTS[nap.id];
+          const s = nap.w / 100;
+          if (!(await moveTo(nap.x + sp.x * s, nap.y + sp.y * s, t, 90))) return;
+          onTop = sp.on ? nap.id : null;
+          place();
+        }
+        face(false);
+        setPose('tucked');
+        const blanket = careProp(BLANKET, 'care-blanket', 0, 0, true);
+        sfx.whoosh();
+        say('z z z');
+        // Yoshi and Buttercup curl up close by.
+        if (yy) {
+          yCommand(async (yt) => {
+            yOn = null;
+            if (!(await yMoveTo(x - 36, y + 6, yt))) return;
+            yFace(false);
+            ySetPose('nap');
+            ySay('z');
+            await yWait(14000, yt);
+          });
+        }
+        if (yb) {
+          bCommand(async (bt) => {
+            if (!(await bMoveTo(x + 84, y + 6, bt))) return;
+            bFace(true);
+            bSetPose('flop');
+            await bWait(14000, bt);
+          });
+        }
+        for (let i = 0; i < 4; i++) {
+          if (!(await wait(3600, t))) return fadeOut(blanket);
+          say('z z z');
+        }
+        fadeOut(blanket);
+        setPose('scratch');
+        if (!(await wait(800, t))) return;
+      });
+    }
+  }
+
+  const stop = () => {
     stopped = true;
     token++;
     clearTimeout(idleTimer);
@@ -1484,4 +1647,5 @@ export function startYard(
     bToken++;
     svgEl.removeEventListener('click', onClick);
   };
+  return Object.assign(stop, { care });
 }

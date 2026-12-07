@@ -44,6 +44,8 @@ export interface SaveData {
   ark: number[];
   /** The day (YYYY-MM-DD, local) Micah buried the thing in her dig spot ('' before the first one). */
   dig: string;
+  /** Care moments (water, brush, tuck-in) done on the given day (YYYY-MM-DD, local). See care.ts. */
+  care: { day: string; done: string[] };
   /** Daily and Endless Walks: the day last won, Daily streak, best Endless stage, and the walk in progress
    * (stage to play next and its seed; stage 0 = none). */
   walks: { won: string; streak: number; best: number; stage: number; seed: number };
@@ -95,6 +97,7 @@ export function freshSave(): SaveData {
     winter: { season: 0, won: [] },
     ark: [],
     dig: '',
+    care: { day: '', done: [] },
     walks: { won: '', streak: 0, best: 0, stage: 0, seed: 0 },
     cloud: '',
     savedAt: 0,
@@ -189,6 +192,12 @@ export function migrate(raw: unknown): SaveData {
     })(),
     ark: Array.isArray(d.ark) ? [...new Set(d.ark.map((x) => num(x, 1, 99)).filter((x): x is number => x !== undefined))].sort((a, b) => a - b) : [],
     dig: typeof d.dig === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.dig) ? d.dig : '',
+    care: (() => {
+      const c = (d.care && typeof d.care === 'object' ? d.care : {}) as Record<string, unknown>;
+      const day = typeof c.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.day) ? c.day : '';
+      const done = Array.isArray(c.done) ? [...new Set(c.done.filter((x): x is string => typeof x === 'string'))].slice(0, 8) : [];
+      return { day, done: day ? done : [] };
+    })(),
     walks: (() => {
       const w = (d.walks && typeof d.walks === 'object' ? d.walks : {}) as Record<string, unknown>;
       return {
@@ -402,6 +411,10 @@ export function mergeSaves(local: SaveData, remote: SaveData): SaveData {
     winter,
     ark: [...new Set([...local.ark, ...remote.ark])].sort((a, b) => a - b),
     dig: later(local.dig, remote.dig),
+    care:
+      local.care.day === remote.care.day
+        ? { day: local.care.day, done: union(local.care.done, remote.care.done) }
+        : local.care.day === later(local.care.day, remote.care.day) ? local.care : remote.care,
     walks: {
       ...(local.walks.won === later(local.walks.won, remote.walks.won) ? local.walks : remote.walks),
       best: Math.max(local.walks.best, remote.walks.best),
