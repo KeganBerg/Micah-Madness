@@ -59,6 +59,7 @@ import { COSTUMES, costumeById, costumeUrl, isUnlocked, unlockText, type Costume
 import { startYard } from './roam';
 import { startArrange } from './arrange';
 import { noahsArk, owlSVG, sceneryHTML, wireScenery } from './scenery';
+import { canRest, carries, clearSome, headStart, restAfterLoss, washSome } from './rested';
 import { FIRST_MERGE, LEVELS, ZONES, boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCount, type BossId, type Goal, type Level, type Power } from './levels';
 import {
   BOOSTERS,
@@ -199,6 +200,8 @@ const walksOpen = () => puzzlesOpen(save.stars, WALKS_PREVIEW);
 // Micah's Winter: the map and the Yard play the holiday track.
 setHolidayMusic(winterSnowing(new Date(), WINTER_PREVIEW));
 /** Weekly and winter levels sit outside the map. */
+/** Levels that remember a head start after running out of moves (not the Daily, Weekly or Endless walks). */
+const restableLevel = (lv: Level) => canRest(lv, { daily: isDailyLevel(lv), weekly: lv.id === WEEKLY_ID, endless: isEndlessLevel(lv) });
 const isSpecial = (lv: Level) => lv.id === WEEKLY_ID || isDailyLevel(lv) || isEndlessLevel(lv) || isWinterLevel(lv) || isArkLevel(lv);
 const levelTitle = (lv: Level) =>
   lv.id === WEEKLY_ID ? 'Weekly Walk' : isDailyLevel(lv) ? 'Daily Walk' : isEndlessLevel(lv) ? `Stage ${endlessStage(lv)}` : isWinterLevel(lv) ? `Winter ${winterNumber(lv)}` : isArkLevel(lv) ? `Noah\u2019s Ark ${arkNumber(lv)}` : `Level ${lv.id}`;
@@ -1369,6 +1372,7 @@ function showLevelIntro(level: Level): void {
       <p class="meta-row">You have <b>${level.moves} moves</b>${save.best[level.id] ? ` · Best score <b>${save.best[level.id].toLocaleString()}</b>` : ''}</p>
     </section>
     ${TIPS[level.id] || level.merge ? `<p class="tip"><b>Tip</b>${TIPS[level.id] ?? 'Tap a piece, then one just like it, to merge them.'}</p>` : ''}
+    ${restableLevel(level) && save.rest?.[level.id]?.some((p) => p > 0) ? '<p class="rest-note">Micah\u2019s rested. Goals start partly done.</p>' : ''}
     ${streakZoomies()
       ? `<p class="streak">${icon('zoomies', 'booster-icon')}<span><b>${save.winStreak} win streak.</b> You start with ${streakZoomies()} free Zoomies. Lose or leave a level and the streak resets.</span></p>`
       : ''}
@@ -2156,6 +2160,24 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   );
   const syncBurrs = () => level.goals.forEach((g, i) => g.type === 'burrs' && (remaining[i] = burrsLeft()));
   const syncLeaves = () => level.goals.forEach((g, i) => g.type === 'leaves' && (remaining[i] = leavesLeft()));
+  // Gentle losing: after a try that ran out of moves, Micah wakes up rested and the goals start partly done.
+  const restable = restableLevel(level);
+  const totals = [...remaining];
+  const restPcts = restable ? save.rest?.[level.id] ?? [] : [];
+  let rested = false;
+  level.goals.forEach((g, i) => {
+    const n = carries(g) ? headStart(totals[i], restPcts[i] ?? 0) : 0;
+    if (!n) return;
+    rested = true;
+    if (g.type === 'mud') remaining[i] -= washSome(mud, n);
+    else if (g.type === 'yarn') remaining[i] -= clearSome(yarn, n);
+    else if (g.type === 'bubbles') remaining[i] -= clearSome(soap, n);
+    else if (g.type === 'leaves') clearSome(leaf, n);
+    else if (g.type === 'burrs') clearSome(burr, n);
+    else remaining[i] -= n; // collect, power, junk, merge, boss health
+  });
+  syncLeaves();
+  syncBurrs();
   // Noah's Ark: the raccoons keep junk on the board until Micah has eaten enough.
   const junkGoal = level.goals.findIndex((g) => g.type === 'junk');
   const junkWant = () => (junkGoal < 0 ? 0 : Math.min(level.junk ?? 2, Math.max(0, remaining[junkGoal])));
@@ -3300,6 +3322,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     if (over) return;
     if (goalsMet()) {
       over = true;
+      if (save.rest?.[level.id]) delete save.rest[level.id];
       sfx.win();
       haptic.win();
       sfx.popper();
@@ -3352,9 +3375,22 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       finish(true);
     } else if (moves <= 0) {
       over = true;
+      // No harsh fail: Micah yawns and curls up, and the progress made turns into a head start.
+      if (restable) {
+        const left = level.goals.map((g, i) => (g.type === 'score' ? Math.max(0, g.target - score) : remaining[i]));
+        const kept = restAfterLoss(level.goals, totals, left, save.rest?.[level.id]);
+        if (kept.some((p) => p > 0)) save.rest = { ...save.rest, [level.id]: kept };
+        persist(save);
+      }
+      clearHint();
       sfx.lose();
-      say('Out of moves.', 'sad');
-      await wait(700);
+      bubble.textContent = 'Yawn\u2026 Micah\u2019s sleepy.';
+      bubble.classList.remove('show');
+      void bubble.offsetWidth;
+      bubble.classList.add('show');
+      mascot.classList.remove('bounce', 'shake', 'cheer');
+      mascot.classList.add('sleepy');
+      await wait(1100);
       finish(false);
     }
   }
@@ -3625,8 +3661,8 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     } else {
       const m = modal(`
         <div class="modal-head">
-          ${micahImg('modal-avatar sad')}
-          <div><p class="eyebrow">${isEndlessLevel(level) ? 'Endless Walk' : levelTitle(level)}</p><h2>${isEndlessLevel(level) ? `Walk ends at stage ${endlessStage(level)}` : 'Out of moves'}</h2></div>
+          <span class="nap-avatar">${micahImg('modal-avatar napping')}<span class="zzz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></span>
+          <div><p class="eyebrow">${isEndlessLevel(level) ? 'Endless Walk' : levelTitle(level)}</p><h2>${isEndlessLevel(level) ? `Walk ends at stage ${endlessStage(level)}` : 'Micah\u2019s sleepy'}</h2></div>
           <span></span>
         </div>
         <section>
@@ -3638,13 +3674,14 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
             })
             .join('')}</ul>
         </section>
+        ${restable && save.rest?.[level.id]?.some((p) => p > 0) ? '<p class="rest-note">Next try starts with a head start.</p>' : ''}
         <div class="actions">
           <button class="btn more" ${save.inventory.leash || save.biscuits >= BOOSTERS.leash.price ? '' : 'disabled'}>
             ${save.inventory.leash ? 'Add 5 moves (uses 1 Long Leash)' : `Add 5 moves for ${BOOSTERS.leash.price} biscuits`}
           </button>
           <div class="pair">
             <button class="btn secondary quit">Back to map</button>
-            <button class="btn secondary retry">${isEndlessLevel(level) ? 'New walk' : 'Start over'}</button>
+            <button class="btn secondary retry">${isEndlessLevel(level) ? 'New walk' : 'Try again'}</button>
           </div>
         </div>`);
       m.querySelector('.more')!.addEventListener('click', () => {
@@ -3824,7 +3861,8 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     callout(boardEl, 'Boss level!', 3, bossInfo.name.replace(/^\w/, (ch) => ch.toUpperCase()));
     sfx.warn();
     replay(bossEl, 'throw');
-  } else say(START_LINES[Math.floor(Math.random() * START_LINES.length)]); // the goal chips already say what to do
+  } else if (rested) say('Rested and ready! Head start.', 'big');
+  else say(START_LINES[Math.floor(Math.random() * START_LINES.length)]); // the goal chips already say what to do
   armHint();
   if (level.id === 1 && !save.seen.includes('guide')) window.setTimeout(showGuide, 700);
   else if (newTool) {
