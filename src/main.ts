@@ -773,6 +773,8 @@ const ITEM_LINES: Record<string, string[]> = {
   snowman: ['Someone ate his carrot nose.'],
   leafpile: ['Raked. Then not raked.'],
   tulips: ['She sniffed every one.'],
+  xmastree: ['Presents! Sniff, sniff.'],
+  stove: ['Toasty paws.'],
 };
 
 function showYard(): void {
@@ -795,7 +797,7 @@ function showYard(): void {
   const snowy = season === 'winter';
   const giftDay = adventReady(save, new Date(), ADVENT_PREVIEW);
   const newYear = newYearNight(new Date(), NEWYEAR_PREVIEW);
-  const fireworks = newYear && time !== 'day' && area.id !== 'porch';
+  const fireworks = newYear && time !== 'day' && area.id !== 'porch' && area.id !== 'living';
   const nextLocked = AREAS.find((a) => !areaOpen(a, save.stars));
   const tabs = AREAS.map((a) => {
     const open = areaOpen(a, save.stars);
@@ -813,12 +815,14 @@ function showYard(): void {
       ? '<b>Happy New Year!</b> Tap the sky for fireworks.'
       : newYear
       ? '<b>Happy New Year!</b> Fireworks tonight.'
+      : area.id === 'living'
+      ? 'Tap anything. Stay cozy.'
       : 'Tap anything to play. Catch falling things before Micah eats them.';
   const now = new Date();
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
   const cap = photoCap ?? caps[0];
-  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && area.id !== 'living' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `

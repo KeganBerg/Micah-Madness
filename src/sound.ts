@@ -314,6 +314,13 @@ function woof(pitch: number, gain = 0.16): void {
 }
 
 const effects = {
+  /** The Living Room wood stove: a soft, quiet crackle (one or two tiny snaps, now and then a pop). */
+  crackle() {
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++)
+      later(i * (20 + Math.random() * 70), () => noise(0.012 + Math.random() * 0.02, 0.025 + Math.random() * 0.035, 'highpass', 2500 + Math.random() * 3000));
+    if (Math.random() < 0.18) later(40, () => noise(0.06, 0.04, 'bandpass', 500 + Math.random() * 300));
+  },
   /** Any menu button. */
   tap() {
     tone(660, 0.05, 'sine', 0.07, 520);

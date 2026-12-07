@@ -870,7 +870,7 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 .yard-actions img { width: 32px; height: 32px; margin: -6px 0; }
 @media (max-width: 380px) { .yard-actions .btn { font-size: var(--fs-sm); } .yard-actions .btn .ui-icon, .yard-actions img { display: none; } }
 .yard-hint { margin: 0; color: #ffffffb3; font-size: var(--fs-xs); text-align: center; }
-.yard-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s1) var(--s2); flex: none; }
+.yard-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1) var(--s2); flex: none; }
 .yard-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s2) var(--s1); border: 0; border-radius: var(--radius); background: #ffffff1a; color: #fff; font: inherit; cursor: pointer; }
 .yard-tab b { font-family: var(--font-display); font-size: var(--fs-sm); line-height: 1.1; }
 .yard-tab span { font-size: var(--fs-xs); opacity: .8; }
@@ -890,6 +890,20 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 @keyframes lights-on { from { opacity: .35; } to { opacity: 1; } }
 @keyframes bulb-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .bulb, .xmas-lights.lit { animation: none; } }
+/* Living Room: the stove fire flickers, the lamp switches, the record turns, the tree twinkles, snow falls past the window. */
+.lamp-off .lr-light, .lamp-off .lr-lampglow { display: none; }
+.stove-flames .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flicker .38s ease-in-out infinite alternate; }
+.stove-flames .flame.f2 { animation-duration: .27s; animation-delay: -.1s; }
+.stove-glow, .stove-room-glow { animation: lr-warm 3.2s ease-in-out infinite; }
+@keyframes lr-warm { 50% { opacity: .55; } }
+.lr-twinkle { animation: bulb-twinkle 2.4s ease-in-out infinite; }
+.lr-twinkle.t1 { animation-delay: -.8s; }
+.lr-twinkle.t2 { animation-delay: -1.6s; }
+.lr-flake { animation: lr-flake 5s linear infinite; }
+@keyframes lr-flake { 0% { transform: translate(0, -30px); } 100% { transform: translate(6px, 110px); } }
+.yard-item.spinning .record-sheen { transform-box: fill-box; transform-origin: 50% 50%; animation: lr-spin .45s linear infinite; }
+@keyframes lr-spin { 0% { transform: translateX(-6px); opacity: .1; } 50% { opacity: .7; } 100% { transform: translateX(26px); opacity: .1; } }
+@media (prefers-reduced-motion: reduce) { .stove-flames .flame, .stove-glow, .stove-room-glow, .lr-twinkle, .lr-flake, .yard-item.spinning .record-sheen { animation: none; } }
 .paw-print { animation: paw-fade 9s ease-in forwards; }
 @keyframes paw-fade { 0%, 60% { opacity: .85; } 100% { opacity: 0; } }
 .dig-mound .dig-sparkle { transform-box: fill-box; transform-origin: 50% 50%; animation: dig-sparkle 1.4s ease-in-out infinite; }
