@@ -1,6 +1,6 @@
 // Moving things around Micah's Yard: press on anything built and drag it somewhere new.
 // Works with a finger or a mouse. Coordinates are the yard's 360x300 SVG space.
-import { clampSpot, type Decor } from './yard';
+import { bottomOf, clampSpot, type Decor } from './yard';
 
 export interface ArrangeHooks {
   /** Picked something up. */
@@ -63,7 +63,7 @@ export function startArrange(svgEl: SVGSVGElement, placed: Decor[], hooks: Arran
     spot.y = y;
     drag.moved = true;
     drag.inner.setAttribute('transform', `translate(${x} ${y}) scale(${spot.d.w / 100})`);
-    drag.el.dataset.bottom = String(y + spot.d.w * 0.9);
+    drag.el.dataset.bottom = String(bottomOf(spot.d, y));
     restack();
   };
 

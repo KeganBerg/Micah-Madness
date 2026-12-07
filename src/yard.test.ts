@@ -21,7 +21,7 @@ describe("Micah's Yard", () => {
   });
 
   it('opens Yoshi’s Corner, the Garden and the Front Porch as you clear levels further along the map', () => {
-    const [back, yoshi, garden, porch] = AREAS;
+    const [back, , yoshi, garden, porch] = AREAS;
     expect(areaOpen(back, {})).toBe(true);
     expect(areaOpen(yoshi, { 14: 3 })).toBe(false);
     expect(areaOpen(yoshi, { 15: 1 })).toBe(true);
@@ -30,6 +30,31 @@ describe("Micah's Yard", () => {
     expect(areaOpen(porch, { 30: 3 })).toBe(false);
     expect(areaOpen(porch, { 60: 2 })).toBe(true);
     for (const a of AREAS) expect(DECOR.some((d) => d.area === a.id)).toBe(true);
+  });
+
+  it('has a cozy Living Room: indoors, warm at night, a tree only in Micah’s Winter', () => {
+    const living = AREAS.find((a) => a.id === 'living')!;
+    expect(areaOpen(living, { 9: 3 })).toBe(false);
+    expect(areaOpen(living, { 10: 1 })).toBe(true);
+    const mine = DECOR.filter((d) => d.area === 'living').map((d) => d.id);
+    expect(mine).toEqual(expect.arrayContaining(['rug', 'bookshelf', 'ottoman', 'stove', 'floorlamp', 'plant', 'pile']));
+    const night = yardScene(mine, 'm.png', { area: 'living', time: 'night', ate: [] });
+    expect(night).toContain('data-id="pile"');
+    expect(night).toContain('lr-lampglow');
+    expect(night).toContain('stove-flames');
+    expect(night).not.toContain('firefly');
+    expect(night).not.toContain('yard-ark');
+    expect(night).not.toContain('data-id="xmastree"');
+    // The lamp is off by day and on after dark; the rug lies under everyone.
+    expect(yardScene(mine, 'm.png', { area: 'living', time: 'day', ate: [] })).toContain('lamp-off');
+    expect(night).not.toContain('lamp-off');
+    expect(night).toMatch(/data-id="rug" data-bottom="104"/);
+    const winter = yardScene(mine, 'm.png', { area: 'living', time: 'dusk', ate: [], snowy: true });
+    expect(winter).toContain('data-id="xmastree"');
+    expect(winter).toContain('lr-flake');
+    expect(winter).not.toContain('xmas-lights');
+    // Fall leaves stay outside.
+    expect(yardScene(mine, 'm.png', { area: 'living', time: 'day', ate: [], season: 'fall' })).not.toContain('ground-bits');
   });
 
   it('follows the clock: day, sunset, night', () => {

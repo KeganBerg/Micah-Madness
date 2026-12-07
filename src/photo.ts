@@ -24,6 +24,7 @@ export function captionsFor(opts: { area: string; areaName: string; snowy: boole
   else if (opts.season === 'fall') out.push('Leaf day!');
   else if (opts.season === 'spring') out.push('Spring sniffs');
   if (opts.area === 'yoshi') out.push('Micah and Yoshi');
+  if (opts.area === 'living') out.push('Cozy night in');
   out.push(opts.area === 'yoshi' ? opts.areaName : `Micah’s ${opts.areaName}`, 'Micah and Buttercup', 'Good girl!', 'She ate it.');
   return [...new Set(out)];
 }

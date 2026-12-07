@@ -15,6 +15,8 @@ export interface RoamSounds {
   select(): void;
   squirrel?(): void;
   firework?(): void;
+  /** One soft crackle from the wood stove. */
+  crackle?(): void;
 }
 
 type Pose = 'walk' | 'run' | 'sniff' | 'nap' | 'eat' | 'dig' | 'jump' | 'sit' | 'scratch' | '';
@@ -67,6 +69,13 @@ const SPOTS: Record<string, { x: number; y: number; on?: boolean }> = {
   birdhouse: { x: 20, y: 100 },
   telescope: { x: 86, y: 98 },
   beanbag: { x: 50, y: 66, on: true },
+  rug: { x: 50, y: 74 },
+  plant: { x: -8, y: 96 },
+  floorlamp: { x: 84, y: 98 },
+  bookshelf: { x: 30, y: 112 },
+  ottoman: { x: -12, y: 98 },
+  stove: { x: 50, y: 124 },
+  pile: { x: 80, y: 76, on: true },
 };
 
 /** Where Yoshi goes to use each of her things, in the item's 100x100 art box. */
@@ -77,12 +86,15 @@ const YOSHI_USE: Record<string, { x: number; y: number }> = {
   ledges: { x: 34, y: 96 },
   wheel: { x: 50, y: 86 },
   blanket: { x: 28, y: 80 },
+  pile: { x: 40, y: 74 },
 };
+/** Things all three curl up on together. */
+const SNUGGLE = new Set(['blanket', 'pile']);
 /** The ledges she hops up, bottom to top. */
 const LEDGES: [number, number][] = [[34, 68], [66, 44], [34, 20]];
 
 /** Things Micah naps on. At night she heads for these. */
-const NAPS = new Set(['bed', 'hammock', 'rocker', 'swing', 'blanket', 'floaty', 'tent', 'beanbag']);
+const NAPS = new Set(['bed', 'hammock', 'rocker', 'swing', 'blanket', 'floaty', 'tent', 'beanbag', 'stove', 'pile']);
 
 export { SNACKS } from './snacks';
 export type { Snack } from './snacks';
@@ -363,7 +375,8 @@ export function startYard(
         if (!(await yWait(1600, t))) return;
         break;
       case 'blanket':
-        yOn = 'blanket';
+      case 'pile':
+        yOn = id;
         yPlace();
         ySetPose('nap');
         ySay('z');
@@ -633,14 +646,14 @@ export function startYard(
   /** Micah and Yoshi curl up side by side (on the Nap Blanket if there is one here), Buttercup flopped beside them. */
   async function napTogether(t: number, hurry = false): Promise<void> {
     if (!yy) return;
-    const b = yItems.find((d) => d.id === 'blanket');
+    const b = yItems.find((d) => SNUGGLE.has(d.id));
     const s = b ? b.w / 100 : 0;
-    const tx = b ? b.x + 28 * s : clamp(yOn ? yx + 40 : yx, GRASS.x0 + 20, GRASS.x1 - 60);
-    const ty = b ? b.y + 80 * s : clamp(yy0 + (yOn ? 60 : 0), GRASS.y0 + 30, GRASS.y1);
+    const tx = b ? b.x + YOSHI_USE[b.id].x * s : clamp(yOn ? yx + 40 : yx, GRASS.x0 + 20, GRASS.x1 - 60);
+    const ty = b ? b.y + YOSHI_USE[b.id].y * s : clamp(yy0 + (yOn ? 60 : 0), GRASS.y0 + 30, GRASS.y1);
     yCommand(async (yt) => {
       yOn = null;
       if (!(await yMoveTo(tx, ty, yt))) return;
-      if (b) yOn = 'blanket';
+      if (b) yOn = b.id;
       yPlace();
       yFace(false);
       ySetPose('nap');
@@ -656,7 +669,7 @@ export function startYard(
     });
     onTop = null;
     if (!(await moveTo(tx + 54, ty + 2, t, hurry ? 130 : 70))) return;
-    if (b) onTop = 'blanket';
+    if (b) onTop = b.id;
     place();
     face(true);
     setPose('nap');
@@ -676,6 +689,18 @@ export function startYard(
       setPose('sniff');
       if (!(await wait(1400, t))) return;
       say('?');
+      setPose('sit');
+      return;
+    }
+    if (id === 'xmastree') {
+      // Winter: a sniff of the presents, a nose at the snowman toy.
+      onTop = null;
+      if (!(await moveTo(170, 206, t, hurry ? 150 : 70))) return;
+      face(true);
+      setPose('sniff');
+      wiggle('xmastree');
+      if (!(await wait(1500, t))) return;
+      say('\u2665');
       setPose('sit');
       return;
     }
@@ -724,6 +749,7 @@ export function startYard(
         break;
       }
       case 'blanket':
+      case 'pile':
         await napTogether(t);
         if (t !== token) return;
         break;
@@ -738,6 +764,60 @@ export function startYard(
         say('');
         setPose('scratch');
         if (!(await wait(900, t))) return;
+        break;
+      case 'stove':
+        // Stretches out in front of the fire.
+        face(false);
+        setPose('nap');
+        say('z z z');
+        if (!(await wait(7000, t))) return;
+        say('');
+        setPose('scratch');
+        if (!(await wait(900, t))) return;
+        break;
+      case 'rug':
+        // A good back-scratching roll on the rug.
+        setPose('scratch');
+        if (!(await wait(900, t))) return;
+        setPose('nap');
+        say('\u2665');
+        if (!(await wait(2600, t))) return;
+        break;
+      case 'ottoman': {
+        // She noses the record player on. It plays while she listens.
+        face(false);
+        const el = items.find((it) => it.dataset.id === 'ottoman');
+        el?.classList.add('spinning');
+        sfx.select();
+        setPose('sit');
+        say('\u266A');
+        if (!(await wait(2400, t))) return el?.classList.remove('spinning');
+        say('\u266B');
+        if (!(await wait(2400, t))) return el?.classList.remove('spinning');
+        el?.classList.remove('spinning');
+        break;
+      }
+      case 'floorlamp':
+        face(true);
+        setPose('sit');
+        svgEl.classList.toggle('lamp-off');
+        sfx.select();
+        if (!(await wait(1200, t))) return;
+        break;
+      case 'plant':
+        face(false);
+        setPose('sniff');
+        if (!(await wait(1200, t))) return;
+        setPose('eat');
+        sfx.crunch();
+        if (!(await wait(500, t))) return;
+        say('blep');
+        break;
+      case 'bookshelf':
+        face(false);
+        setPose('sniff');
+        if (!(await wait(1400, t))) return;
+        say('?');
         break;
       case 'bowl':
         face(true);
@@ -1035,7 +1115,7 @@ export function startYard(
     if (item && yid && YOSHI_USE[yid] && yy) {
       hooks.onItem?.(yid);
       wiggle(yid);
-      if (yid === 'blanket') {
+      if (SNUGGLE.has(yid)) {
         command((t) => napTogether(t, true));
         return;
       }
@@ -1366,8 +1446,17 @@ export function startYard(
   }
 
   svgEl.addEventListener('click', onClick);
-  scheduleDrop(true);
+  // Indoors it's calm: nothing falls from the sky. The stove, if built, crackles softly.
+  const indoors = opts.area === 'living';
+  if (!indoors) scheduleDrop(true);
   scheduleSquirrel(true);
+  let crackleTimer = 0;
+  const crackle = () => {
+    if (stopped) return;
+    if (!document.hidden) sfx.crackle?.();
+    crackleTimer = window.setTimeout(crackle, rand(260, 1500));
+  };
+  if (indoors && built.some((d) => d.id === 'stove')) crackleTimer = window.setTimeout(crackle, 600);
   place();
   setPose('sit');
   yPlace();
@@ -1383,6 +1472,7 @@ export function startYard(
     token++;
     clearTimeout(idleTimer);
     clearTimeout(dropTimer);
+    clearTimeout(crackleTimer);
     clearTimeout(squirrelTimer);
     cancelAnimationFrame(sqRaf);
     clearTimeout(yTimer);
