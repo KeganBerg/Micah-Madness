@@ -6,7 +6,7 @@ import { DECOR } from './yard';
 import { ALL_ITEMS } from './craft';
 import type { SaveData } from './save';
 
-export type TallyKey = 'mud' | 'yarn' | 'leaves' | 'zoomies' | 'bark' | 'micah' | 'treats' | 'wins' | 'bestStreak' | 'saves' | 'gulps' | 'yoshi' | 'junk' | 'digs' | 'boxes' | 'burrs' | 'bosses' | 'merges' | 'photos' | 'squirrels' | 'squirrelBest' | 'dailies' | 'endless' | `ate:${string}`;
+export type TallyKey = 'mud' | 'yarn' | 'leaves' | 'zoomies' | 'bark' | 'micah' | 'treats' | 'wins' | 'bestStreak' | 'saves' | 'gulps' | 'yoshi' | 'buttercup' | 'junk' | 'digs' | 'boxes' | 'burrs' | 'bosses' | 'merges' | 'photos' | 'squirrels' | 'squirrelBest' | 'dailies' | 'endless' | `ate:${string}`;
 
 export interface Badge {
   id: string;
@@ -41,6 +41,7 @@ export const BADGES: Badge[] = [
   { id: 'drop', name: 'Drop It!', desc: 'Grab 25 falling things before Micah eats them.', reward: 40, color: '#2f8fe0', progress: (s) => [t(s, 'saves'), 25] },
   { id: 'gulp', name: 'Bottomless Pit', desc: 'Let Micah eat 10 things she shouldn\u2019t.', reward: 20, color: '#8a5a26', progress: (s) => [t(s, 'gulps'), 10] },
   { id: 'yoshi', name: 'Yoshi\u2019s Bestie', desc: 'Visit Yoshi the chinchilla in Micah\u2019s Yard 10 times.', reward: 30, color: '#a9b3bc', progress: (s) => [t(s, 'yoshi'), 10] },
+  { id: 'buttercup', name: 'Buttercup\u2019s Buddy', desc: 'Visit Buttercup the bunny in Micah\u2019s Yard 10 times.', reward: 30, color: '#d9d2c8', progress: (s) => [t(s, 'buttercup'), 10] },
   { id: 'junk', name: 'Will Eat Anything', desc: 'Let Micah eat 40 pieces of junk.', reward: 40, color: '#6b6f78', progress: (s) => [t(s, 'junk'), 40] },
   { id: 'parcel', name: 'Parcel Shredder', desc: 'Tear open 50 parcels.', reward: 40, color: '#c98f52', progress: (s) => [t(s, 'boxes'), 50] },
   { id: 'burr', name: 'Burr Picker', desc: 'Pick out 60 burrs.', reward: 40, color: '#9a8a2e', progress: (s) => [t(s, 'burrs'), 60] },

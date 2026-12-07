@@ -3,6 +3,7 @@
 // the Garden and the Front Porch. It follows the real clock: day, sunset and night.
 import { KINDS, ORTHO_BED } from './art';
 import { YOSHI } from './yoshi';
+import { BUTTERCUP } from './buttercup';
 import { noahsArk } from './scenery';
 import { SNACKS } from './snacks';
 import { moundSVG } from './dig';
@@ -867,14 +868,14 @@ export const GROUND: Record<YardArea, { x0: number; x1: number; y0: number; y1: 
   treehouse: { x0: 24, x1: 336, y0: 150, y1: 292 },
 };
 
-/** Where Micah and Yoshi start in each part of the yard. */
-export const START: Record<YardArea, { micah: [number, number]; yoshi: [number, number] }> = {
-  back: { micah: [228, 196], yoshi: [96, 270] },
-  yoshi: { micah: [230, 250], yoshi: [176, 170] },
-  garden: { micah: [180, 250], yoshi: [150, 284] },
-  porch: { micah: [180, 190], yoshi: [110, 270] },
-  lake: { micah: [200, 230], yoshi: [130, 276] },
-  treehouse: { micah: [180, 250], yoshi: [130, 280] },
+/** Where Micah, Yoshi and Buttercup start in each part of the yard. */
+export const START: Record<YardArea, { micah: [number, number]; yoshi: [number, number]; bunny: [number, number] }> = {
+  back: { micah: [228, 196], yoshi: [96, 270], bunny: [160, 292] },
+  yoshi: { micah: [230, 250], yoshi: [176, 170], bunny: [300, 282] },
+  garden: { micah: [180, 250], yoshi: [150, 284], bunny: [270, 200] },
+  porch: { micah: [180, 190], yoshi: [110, 270], bunny: [270, 276] },
+  lake: { micah: [200, 230], yoshi: [130, 276], bunny: [222, 292] },
+  treehouse: { micah: [180, 250], yoshi: [130, 280], bunny: [318, 292] },
 };
 
 /** Fallen leaves (fall) or little flowers (spring) dotted over the grass. */
@@ -976,6 +977,7 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
   }
   const [mx, my] = START[area].micah;
   const [yx, yy] = START[area].yoshi;
+  const [bx, by] = START[area].bunny;
   const label = AREAS.find((a) => a.id === area)!.name;
   const built = here.filter((d) => owned.includes(d.id)).length;
   return `<svg viewBox="0 0 360 300" class="yard-scene yard-${area} yard-${time}" role="img" aria-label="Micah's ${label} with ${built} of ${here.length} things built">
@@ -996,6 +998,12 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
         <g class="yy-dust"></g>
         <text class="ym-emote yy-emote" x="0" y="-54" text-anchor="middle"></text>
         <circle cx="0" cy="-22" r="26" fill="transparent"/>
+      </g>
+      <g class="yb" transform="translate(${bx} ${by})" role="button" aria-label="Buttercup the bunny">
+        <ellipse cx="0" cy="0" rx="18" ry="4" fill="#000" opacity=".16"/>
+        <g class="yb-flip"><g class="yb-pose">${BUTTERCUP}</g></g>
+        <text class="ym-emote yb-emote" x="0" y="-46" text-anchor="middle"></text>
+        <circle cx="2" cy="-18" r="26" fill="transparent"/>
       </g>
       <g class="ym" transform="translate(${mx} ${my})" role="button" aria-label="Micah">
         <ellipse class="ym-shadow" cx="0" cy="-2" rx="20" ry="5" fill="#000" opacity=".18"/>

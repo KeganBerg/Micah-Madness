@@ -86,6 +86,7 @@ import { ADVENT_STAR, NEW_YEAR_HAT, PER_PRESENT, claimWrapUp, newYearNight, wrap
 import { chaseText, finishChase } from './squirrel';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
 import { YOSHI_YARD } from './yoshi';
+import { BUTTERCUP_YARD } from './buttercup';
 import { runLaunch } from './launch';
 import { floatLabel, installTapFx, pop, pressDown, pressUp, replay } from './tap';
 import { BADGES, awardBadges, bump, isEarned, type Badge } from './badges';
@@ -965,6 +966,14 @@ function showYard(): void {
       persist(save);
       haptic.tick();
       toast(YOSHI_YARD[((save.tally.yoshi ?? 1) - 1) % YOSHI_YARD.length]);
+      if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
+    },
+    onButtercup: () => {
+      bump(save, 'buttercup');
+      const tags = awardBadges(save);
+      persist(save);
+      haptic.tick();
+      toast(BUTTERCUP_YARD[((save.tally.buttercup ?? 1) - 1) % BUTTERCUP_YARD.length]);
       if (tags.length) window.setTimeout(() => celebrate(tags), 1200);
     },
     onDig: () => {
