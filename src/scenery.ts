@@ -5,6 +5,7 @@
 // Props carry data-poke (how they react to a tap) and data-fx (a little burst they throw).
 
 import { YOSHI, YOSHI_LINES } from './yoshi';
+import { BUTTERCUP, BUTTERCUP_LINES } from './buttercup';
 
 export interface Band { top: number; bottom: number; }
 interface Pt { x: number; y: number; }
@@ -694,6 +695,12 @@ const sprinkler = (): Prop => ({
 const firefly = (): Prop => ({
   r: 12, poke: 'flyoff', fx: 'sparkle', sfx: 'chime',
   svg: `${hit(12, -22)}<g class="bob"><circle cx="0" cy="-22" r="7" fill="#fff3a0" opacity=".3"/><circle cx="0" cy="-22" r="3" fill="#ffe14d"/></g>`,
+});
+
+/** Buttercup, Grace's bunny, sitting by the path. */
+const buttercup = (): Prop => ({
+  r: 26, poke: 'hop', fx: 'heart', sfx: 'boing', say: BUTTERCUP_LINES,
+  svg: `${shadow(18, 0.16)}<g transform="translate(-3 0) scale(.8)">${BUTTERCUP}</g>`,
 });
 
 // ── Neighbourhood Walk: the streets on Micah's daily walk ──
@@ -1562,7 +1569,7 @@ export const THEMES: Theme[] = [
     props: (r) => [
       [() => doghouse(), 1], [() => fence(), 3], [() => flowers(r, PETALS), 4], [() => hole(), 2], [() => hose(), 1],
       [() => tree('#5fae4f', '#4a9440'), 2], [() => bush('#5fae4f', '#4a9440', '#e8352f'), 3], [() => bone(), 2],
-      [() => ball(), 2], [() => butterfly(pick(r, ['#ffc12e', '#fff', '#ff8fb1'])), 3], [() => bird('#c9733a'), 2],
+      [() => ball(), 2], [() => butterfly(pick(r, ['#ffc12e', '#fff', '#ff8fb1'])), 3], [() => bird('#c9733a'), 2], [() => buttercup(), 1],
     ],
   },
   // 2 · Dog Park: shady trees, benches, lamp posts, a duck pond and plenty of new friends.
@@ -1813,7 +1820,7 @@ export const THEMES: Theme[] = [
     texture: mix(petal, petal, tuft('#86b06a')),
     props: () => [
       [() => tree('#ffc0d6', '#f29ab8', 1.1), 5], [() => tree('#ffd8e6', '#ffb0cc', 0.85), 3], [() => bridge(), 1], [() => koiPond(), 1],
-      [() => lamp(), 2], [() => bench(), 1], [() => butterfly('#fff'), 3], [() => bush('#86b06a', '#6f9a58'), 2],
+      [() => lamp(), 2], [() => bench(), 1], [() => butterfly('#fff'), 3], [() => bush('#86b06a', '#6f9a58'), 2], [() => buttercup(), 1],
     ],
   },
   // 28 · Mountain Hike: alpine meadow, grey crags, snowy peaks, cairns and a mountain goat.
@@ -2023,7 +2030,7 @@ export const THEMES: Theme[] = [
     texture: mix(tuft('#5f9c4f'), dot('#ffc12e', 1.2), tuft('#6aa85a')),
     props: (r) => [
       [() => noahsArk(), 1], [() => doghouse(), 1], [() => foodBowl(), 1], [() => welcomeMat(), 1], [() => tree('#5fae4f', '#4a9440'), 4], [() => fence(), 2],
-      [() => flowers(r, PETALS), 3], [() => ball(), 2], [() => bone(), 2], [() => butterfly('#ffc12e'), 2],
+      [() => flowers(r, PETALS), 3], [() => ball(), 2], [() => bone(), 2], [() => butterfly('#ffc12e'), 2], [() => buttercup(), 1],
     ],
   },
 ];

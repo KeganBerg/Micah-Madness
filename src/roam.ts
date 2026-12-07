@@ -93,6 +93,8 @@ export interface YardHooks {
   onSnack?: (snack: Snack, saved: boolean) => void;
   /** Yoshi was tapped and Micah came over to see her. */
   onYoshi?: () => void;
+  /** Buttercup was tapped and Micah came over to see her. */
+  onButtercup?: () => void;
   /** A built item was tapped. */
   onItem?: (id: string) => void;
   /** Noah's Ark, over the back fence, was tapped. */
@@ -199,7 +201,32 @@ export function startYard(
     restack();
   };
 
-  /** Keeps Micah, Yoshi and the yard items drawn back to front by where their feet are. */
+  // Buttercup, Grace's lop-eared bunny, is here too. She hops about, nibbles clover and flops over when she's happy.
+  const yb = svgEl.querySelector<SVGGElement>('.yb');
+  const bFlip = yb?.querySelector<SVGGElement>('.yb-flip');
+  const bPose = yb?.querySelector<SVGGElement>('.yb-pose');
+  const bEmote = yb?.querySelector<SVGTextElement>('.yb-emote');
+  let [bx, by] = START[opts.area].bunny;
+  let bToken = 0;
+  let bTimer = 0;
+  let bRaf = 0;
+  const bSetPose = (p: string) => bPose?.setAttribute('class', `yb-pose${p ? ` ${p}` : ''}`);
+  const bFace = (left: boolean) => bFlip?.setAttribute('transform', left ? 'scale(-1 1)' : '');
+  const bSay = (text: string) => {
+    if (!bEmote) return;
+    bEmote.textContent = text;
+    bEmote.classList.remove('show');
+    void bEmote.getBoundingClientRect();
+    if (text) bEmote.classList.add('show');
+  };
+  const bPlace = () => {
+    if (!yb) return;
+    const s = (0.8 + ((by - GRASS.y0) / (GRASS.y1 - GRASS.y0)) * 0.3) * 0.95;
+    yb.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)}) scale(${s.toFixed(3)})`);
+    restack();
+  };
+
+  /** Keeps Micah, Yoshi, Buttercup and the yard items drawn back to front by where their feet are. */
   function restack(): void {
     const above = onTop ? items.find((it) => it.dataset.id === onTop) : undefined;
     const depth = (el: Element): number => {
@@ -208,9 +235,10 @@ export function startYard(
         const on = yOn ? items.find((it) => it.dataset.id === yOn) : undefined;
         return on ? Number(on.dataset.bottom) + 0.02 : yy0;
       }
+      if (el === yb) return by;
       return Number((el as SVGGElement).dataset.bottom);
     };
-    const all: Element[] = [...items, ym, ...(yy ? [yy] : [])];
+    const all: Element[] = [...items, ym, ...(yy ? [yy] : []), ...(yb ? [yb] : [])];
     const now = [...layer.children].filter((c) => all.includes(c));
     const want = [...all].sort((a, b) => depth(a) - depth(b));
     if (want.every((el, i) => el === now[i])) return;
@@ -433,6 +461,109 @@ export function startYard(
   const wait = (ms: number, t: number) =>
     new Promise<boolean>((res) => setTimeout(() => res(t === token && !stopped), ms));
 
+  const bWait = (ms: number, t: number) =>
+    new Promise<boolean>((res) => setTimeout(() => res(t === bToken && !stopped), ms));
+
+  /** Bunny hops to a spot on the grass: a few springy bounds, not a scurry. */
+  function bMoveTo(tx: number, ty: number, t: number, speed = 55): Promise<boolean> {
+    tx = clamp(tx, GRASS.x0 + 14, GRASS.x1 - 14);
+    ty = clamp(ty, GRASS.y0 + 30, GRASS.y1);
+    const dist = Math.hypot(tx - bx, ty - by);
+    if (dist < 2) return Promise.resolve(t === bToken);
+    bFace(tx < bx);
+    bSetPose('hop');
+    const x0 = bx;
+    const y0 = by;
+    const dur = (dist / speed) * 1000;
+    const start = performance.now();
+    return new Promise((res) => {
+      const tick = (now: number) => {
+        if (t !== bToken || stopped) return res(false);
+        const k = Math.min(1, (now - start) / dur);
+        bx = x0 + (tx - x0) * k;
+        by = y0 + (ty - y0) * k;
+        bPlace();
+        if (k < 1) bRaf = requestAnimationFrame(tick);
+        else {
+          bSetPose('');
+          res(true);
+        }
+      };
+      bRaf = requestAnimationFrame(tick);
+    });
+  }
+
+  function bCommand(run: (t: number) => Promise<void>): void {
+    const t = ++bToken;
+    clearTimeout(bTimer);
+    cancelAnimationFrame(bRaf);
+    void run(t).then(() => {
+      if (t === bToken && !stopped && !reduced) bTimer = window.setTimeout(() => bCommand(bIdle), rand(2500, 5000));
+    });
+  }
+
+  /** Buttercup potters about: hops, nibbles, a wash, and now and then a happy flop. */
+  async function bIdle(t: number): Promise<void> {
+    while (t === bToken && !stopped) {
+      const r = Math.random();
+      if (r < 0.4) {
+        let tx = bx;
+        let ty = by;
+        for (let i = 0; i < 8; i++) {
+          tx = bx + rand(-80, 80);
+          ty = by + rand(-40, 40);
+          if (Math.hypot(tx - x, ty - y) > 50 && (!yy || Math.hypot(tx - yx, ty - yy0) > 36)) break;
+        }
+        if (!(await bMoveTo(tx, ty, t))) return;
+        bSetPose('nibble');
+        if (!(await bWait(1600, t))) return;
+      } else if (r < (night ? 0.75 : 0.55)) {
+        // The flop: tips over onto her side, the surest sign of a happy bunny.
+        bSetPose('flop');
+        if (!(await bWait(rand(3500, 6000), t))) return;
+      } else if (r < 0.72) {
+        bSetPose('groom');
+        if (!(await bWait(1400, t))) return;
+      } else if (r < 0.82) {
+        bSetPose('binky');
+        if (!(await bWait(900, t))) return;
+      } else {
+        bSetPose('nibble');
+        if (!(await bWait(1800, t))) return;
+      }
+      bSetPose('sit');
+      if (!(await bWait(rand(2400, 5200), t))) return;
+    }
+  }
+
+  /** Tapped: Buttercup does a binky and Micah comes over, slow and gentle, to touch noses. */
+  function meetButtercup(): void {
+    bCommand(async (bt) => {
+      bSay('\u2665');
+      bSetPose('binky');
+      sfx.select();
+      if (!(await bWait(900, bt))) return;
+      bSetPose('sit');
+      if (!(await bWait(1700, bt))) return;
+      bSetPose('flop');
+      if (!(await bWait(3000, bt))) return;
+      bSetPose('sit');
+    });
+    hooks.onButtercup?.();
+    command(async (t) => {
+      onTop = null;
+      const side = x < bx ? -46 : 46;
+      if (!(await moveTo(bx + side, by + 2, t, 90))) return;
+      face(side > 0);
+      bFace(side < 0);
+      setPose('sniff');
+      if (!(await wait(1100, t))) return;
+      say('\u2665');
+      setPose('sit');
+      if (!(await wait(1400, t))) return;
+    });
+  }
+
   // Winter: paw prints in the snow that fade after a while.
   const paws = opts.snowy && !reduced ? svgEl.querySelector<SVGGElement>('.paws') : null;
   let pawSide = 1;
@@ -499,7 +630,7 @@ export function startYard(
     art.addEventListener('animationend', () => art.classList.remove('wiggle'), { once: true });
   };
 
-  /** Micah and Yoshi curl up side by side (on the Nap Blanket if there is one here). */
+  /** Micah and Yoshi curl up side by side (on the Nap Blanket if there is one here), Buttercup flopped beside them. */
   async function napTogether(t: number, hurry = false): Promise<void> {
     if (!yy) return;
     const b = yItems.find((d) => d.id === 'blanket');
@@ -515,6 +646,13 @@ export function startYard(
       ySetPose('nap');
       ySay('z');
       await yWait(9500, yt);
+    });
+    // Buttercup hops over and flops down beside them.
+    bCommand(async (bt) => {
+      if (!(await bMoveTo(tx - 42, ty + 4, bt))) return;
+      bFace(false);
+      bSetPose('flop');
+      await bWait(9000, bt);
     });
     onTop = null;
     if (!(await moveTo(tx + 54, ty + 2, t, hurry ? 130 : 70))) return;
@@ -735,7 +873,16 @@ export function startYard(
         if (!(await wait(rand(4000, 8000), t))) return;
       } else if (built.length && r < 0.4) {
         await visit(built[Math.floor(Math.random() * built.length)].id, t);
-      } else if (yy && r < 0.52) {
+      } else if (yb && r < 0.46) {
+        // Goes to say hello to Buttercup, nice and gently.
+        onTop = null;
+        const side = x < bx ? -46 : 46;
+        if (!(await moveTo(bx + side, by + 2, t))) return;
+        face(side > 0);
+        setPose('sniff');
+        if (!(await wait(1400, t))) return;
+        say('\u2665');
+      } else if (yy && r < 0.56) {
         // Goes to check on Yoshi.
         onTop = null;
         const side = x < yx ? -48 : 48;
@@ -783,6 +930,10 @@ export function startYard(
     }
     if (target.closest('.yy')) {
       meetYoshi();
+      return;
+    }
+    if (target.closest('.yb')) {
+      meetButtercup();
       return;
     }
     if (target.closest('.ym')) {
@@ -1223,6 +1374,9 @@ export function startYard(
   ySetPose('sit');
   if (!reduced) idleTimer = window.setTimeout(() => command(idle), 1200);
   if (!reduced && yy) yTimer = window.setTimeout(() => yCommand(yIdle), 2600);
+  bPlace();
+  bSetPose('sit');
+  if (!reduced && yb) bTimer = window.setTimeout(() => bCommand(bIdle), 3400);
 
   return () => {
     stopped = true;
@@ -1235,6 +1389,9 @@ export function startYard(
     cancelAnimationFrame(raf);
     cancelAnimationFrame(yRaf);
     yToken++;
+    clearTimeout(bTimer);
+    cancelAnimationFrame(bRaf);
+    bToken++;
     svgEl.removeEventListener('click', onClick);
   };
 }
