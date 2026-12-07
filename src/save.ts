@@ -1,6 +1,7 @@
 // Player progress, kept in the browser's localStorage.
 // The save is versioned so future updates can migrate old saves instead of wiping them.
 
+import { cleanRest } from './rested';
 import type { CraftSave } from './craft';
 
 export type BoosterId = 'treat' | 'squirrel' | 'leash' | 'dust' | 'bed' | 'zoomies' | 'micah';
@@ -51,6 +52,8 @@ export interface SaveData {
   walks: { won: string; streak: number; best: number; stage: number; seed: number };
   /** Micah's Workshop (the merge board), once it has been opened. Checked by cleanCraft in craft.ts. */
   craft?: CraftSave;
+  /** Gentle losing: head starts earned by running out of moves (level id -> % per goal, see rested.ts). */
+  rest?: Record<number, number[]>;
   /** Cloud save: the secret code this save syncs under ('' when off). */
   cloud: string;
   /** When this save was last written (ms), to tell which copy is newer. */
@@ -99,6 +102,7 @@ export function freshSave(): SaveData {
     dig: '',
     care: { day: '', done: [] },
     walks: { won: '', streak: 0, best: 0, stage: 0, seed: 0 },
+    rest: {},
     cloud: '',
     savedAt: 0,
   };
@@ -208,6 +212,7 @@ export function migrate(raw: unknown): SaveData {
         seed: num(w.seed, 0, 2 ** 32) ?? 0,
       };
     })(),
+    rest: cleanRest(d.rest),
     cloud: typeof d.cloud === 'string' && /^[A-HJ-NP-Z2-9]{10}$/.test(d.cloud) ? d.cloud : '',
     savedAt: num(d.savedAt) ?? 0,
   };

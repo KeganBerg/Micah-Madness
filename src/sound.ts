@@ -456,9 +456,12 @@ const effects = {
     [523, 659, 784, 1046].forEach((f, i) => later(i * 120, () => tone(f, 0.22, 'triangle', 0.12)));
     later(520, () => [1046, 1318].forEach((f) => tone(f, 0.5, 'sine', 0.05)));
   },
+  /** Out of moves: a soft yawn and a sleepy little lullaby, not a sad fanfare. */
   lose() {
     duck(2.5);
-    [392, 330, 262].forEach((f, i) => later(i * 160, () => tone(f, 0.28, 'triangle', 0.1)));
+    tone(300, 0.5, 'sine', 0.05, 420);
+    later(480, () => tone(420, 0.8, 'sine', 0.045, 240));
+    [523, 440, 392].forEach((f, i) => later(1350 + i * 300, () => tone(f, 0.45, 'sine', 0.035)));
   },
 };
 
