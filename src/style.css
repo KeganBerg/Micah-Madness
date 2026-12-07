@@ -488,6 +488,28 @@ h2, h3, p { margin: 0; }
 /* Modals: she bounces when you win, droops when you lose. */
 .modal-avatar.cheer { transform-origin: 50% 90%; animation: micah-cheer .9s ease-in-out 3; }
 .modal-avatar.sad { animation: micah-sad .9s ease-in-out 1 both; }
+/* Out of moves: no sad droop, Micah curls up for a nap and floats a few z's. */
+.nap-avatar { position: relative; display: block; width: 100%; }
+.nap-avatar .modal-avatar { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.modal-avatar.napping { transform-origin: 50% 90%; animation: micah-sleep 3s ease-in-out infinite; }
+.zzz { position: absolute; right: 2px; top: -2px; pointer-events: none; font-family: var(--font-display); color: #6f86a8; }
+.zzz i { position: absolute; font-style: normal; opacity: 0; animation: zzz-float 3s ease-out infinite; }
+.zzz i:nth-child(1) { font-size: 12px; }
+.zzz i:nth-child(2) { font-size: 15px; animation-delay: 1s; }
+.zzz i:nth-child(3) { font-size: 18px; animation-delay: 2s; }
+@keyframes zzz-float {
+  0% { opacity: 0; transform: translate(0, 10px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(12px, -18px); }
+}
+.rest-note { padding: var(--s2) var(--s3); border-radius: var(--radius); background: #e7eefb; color: #34507a; font-size: var(--fs-sm); font-weight: 700; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .modal-avatar.napping { animation: none; transform: rotate(14deg) translateY(4px) scale(1, .95); }
+  .zzz i { animation: none; opacity: .8; }
+  .zzz i:nth-child(1) { transform: translate(0, 6px); }
+  .zzz i:nth-child(2) { transform: translate(6px, -4px); }
+  .zzz i:nth-child(3) { transform: translate(12px, -14px); }
+}
 
 /* The Micah power-up piece wiggles to show it can be swapped with anything. */
 .sp-micah .piece { animation: micah-piece 1.8s ease-in-out infinite; }
