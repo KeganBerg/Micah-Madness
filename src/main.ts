@@ -80,6 +80,7 @@ import {
   type BoosterId,
   type SaveData,
 } from './save';
+import { startNightLight } from './nightlight';
 import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
@@ -3961,6 +3962,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 async function boot() {
+  // Warm night lighting follows the same clock as the Yard (and its ?yardtime= preview).
+  startNightLight(currentYardTime);
   app.querySelector('.launch-micah')?.setAttribute('src', costumeUrl(save.costume));
   // Returning players skip most of the splash; the first launch keeps the full intro.
   await runLaunch(app, Object.keys(save.stars).length ? 700 : 1800);

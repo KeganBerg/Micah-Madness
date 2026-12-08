@@ -687,10 +687,10 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 /* ───── Level map scenery (src/scenery.ts) ───── */
 .zone-layer, .path-layer { position: absolute; left: 0; width: 100%; overflow: visible; }
 .path-layer { top: 0; pointer-events: none; }
-.zone-layer :is(.p, .sway, .bob, .wag, .flap, .flutter, .peck, .scuttle, .foam, .ripple, .flicker, .twinkle, .flake, .lamp-glow, .rise, .spin-slow) { transform-box: fill-box; }
+.zone-layer :is(.p, .sway, .bob, .wag, .flap, .flutter, .peck, .scuttle, .foam, .ripple, .flicker, .twinkle, .flake, .lamp-glow, .rise, .spin-slow, .glow-breathe, .blink-eyes) { transform-box: fill-box; }
 .zone-layer .p { transform-origin: 50% 100%; cursor: pointer; }
-.zone-layer :is(.sway, .bob, .wag, .flap, .flutter, .peck, .scuttle, .foam, .ripple, .flicker, .twinkle, .flake, .lamp-glow, .rise, .spin-slow) { animation-play-state: paused; }
-.zone-layer.live :is(.sway, .bob, .wag, .flap, .flutter, .peck, .scuttle, .foam, .ripple, .flicker, .twinkle, .flake, .lamp-glow, .rise, .spin-slow) { animation-play-state: running; }
+.zone-layer :is(.sway, .bob, .wag, .flap, .flutter, .peck, .scuttle, .foam, .ripple, .flicker, .twinkle, .flake, .lamp-glow, .rise, .spin-slow, .glow-breathe, .blink-eyes) { animation-play-state: paused; }
+.zone-layer.live :is(.sway, .bob, .wag, .flap, .flutter, .peck, .scuttle, .foam, .ripple, .flicker, .twinkle, .flake, .lamp-glow, .rise, .spin-slow, .glow-breathe, .blink-eyes) { animation-play-state: running; }
 .sway { transform-origin: 50% 100%; animation: sc-sway 3.6s ease-in-out infinite; }
 .bob { animation: sc-bob 2.8s ease-in-out infinite; }
 .wag { transform-origin: 100% 100%; animation: sc-wag .45s ease-in-out infinite alternate; }
@@ -768,6 +768,34 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 @media (prefers-reduced-motion: reduce) {
   .zone-layer * { animation: none !important; }
 }
+
+/* ───── Warm night lighting (src/nightlight.ts sets <html data-time>) ─────
+   By day nothing extra is drawn. From sunset the map dims under a soft tint and the
+   windows, lamps and fires warm up; at night they glow and fireflies come out.
+   Menus swap their cool white for a warm cream. Level nodes and labels stay untinted. */
+.nite { display: none; }
+:root:is([data-time="dusk"], [data-time="night"]) .nite { display: inline; }
+.nite-tint { fill: #ff8a3d; opacity: .15; pointer-events: none; }
+.nite-trail { stroke: #ff8a3d; opacity: .12; }
+.nite-light { pointer-events: none; opacity: .65; }
+.nite-ff { display: none; pointer-events: none; }
+:root[data-time="night"] .nite-tint { fill: #161a44; opacity: .4; }
+:root[data-time="night"] .nite-trail { stroke: #161a44; opacity: .34; }
+:root[data-time="night"] .nite-light { opacity: 1; }
+:root[data-time="night"] .nite-ff { display: inline; }
+.glow-breathe { animation: sc-breathe 5s ease-in-out infinite; }
+.blink-eyes { animation: sc-blink 6s steps(1) infinite; }
+@keyframes sc-breathe { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+@keyframes sc-blink { 0%, 46%, 50%, 100% { opacity: 1; } 47%, 49% { opacity: 0; } }
+:root[data-time="night"] {
+  --panel: #fff9ef;
+  --panel-2: #f8f1e6;
+  --line: #e4d8c4;
+  --sea: #1a3550;
+}
+:root[data-time="night"] #app { background: radial-gradient(130% 55% at 50% 108%, #ffb3472e, #ffb34700 70%), var(--sea); }
+:root[data-time="night"] .map-scroll { background: #4b6a4a; }
+:root[data-time="dusk"] { --panel: #fffcf6; }
 /* ───── Short screens: phones in landscape, small phones with browser bars showing ───── */
 @media (max-height: 740px) {
   .modal { --pad: var(--s4); gap: var(--s3); }

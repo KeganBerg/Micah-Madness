@@ -42,10 +42,19 @@ const pick = <T,>(r: R, a: T[]): T => a[Math.floor(r() * a.length)];
 const f = (n: number) => Math.round(n * 10) / 10;
 const shadow = (rx: number, o = 0.18) => `<ellipse cx="0" cy="0" rx="${rx}" ry="${f(rx * 0.28)}" fill="#000" opacity="${o}"/>`;
 /** An invisible disc that makes small props easy to tap. */
+// After sunset (see nightlight.ts): a soft amber pool of light, and a lit window pane.
+const pool = (x: number, y: number, r: number, squash = 1) =>
+  `<ellipse class="glow-breathe" cx="${f(x)}" cy="${f(y)}" rx="${f(r)}" ry="${f(r * squash)}" fill="url(#warm-pool)"/>`;
+const pane = (x: number, y: number, w: number, h: number, rx = 0) =>
+  `${pool(x + w / 2, y + h / 2, Math.max(w, h) * 2)}<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''} fill="#ffd27a"/>`;
 const hit = (r: number, cy = -r * 0.6) => `<circle cx="0" cy="${f(cy)}" r="${r}" fill="transparent"/>`;
 
 interface Box { x: number; y: number; w: number; h: number; }
-interface Prop { svg: string; r: number; poke?: string; fx?: string; sfx?: string; /** Lines shown when tapped, one picked in turn. */ say?: string[]; }
+interface Prop {
+  svg: string; r: number; poke?: string; fx?: string; sfx?: string;
+  /** Lines shown when tapped, one picked in turn. */ say?: string[];
+  /** Drawn only after sunset, over the night tint: lit windows, lamp light, glowing eyes. */ lit?: string;
+}
 
 // ───────────────────────────── props ─────────────────────────────
 
@@ -198,6 +207,7 @@ const lamp = (): Prop => ({
   r: 12, poke: 'glow', sfx: 'tap',
   svg: `${shadow(6)}${hit(14, -24)}<rect x="-1.5" y="-46" width="3" height="46" fill="#2d3e4a"/><rect x="-4" y="-4" width="8" height="4" fill="#2d3e4a"/>
     <path d="M-6 -46 H6 L4 -54 H-4 Z" fill="#2d3e4a"/><circle class="lamp-glow" cx="0" cy="-49" r="3" fill="#ffe28a"/>`,
+  lit: `${pool(0, 0, 36, 0.34)}${pool(0, -49, 26)}<circle cx="0" cy="-49" r="3.2" fill="#fff1b8"/>`,
 });
 
 const pond = (duck = true): Prop => ({
@@ -455,6 +465,8 @@ export const noahsArk = (): Prop => ({
       <text x="-2" y="-23.6" text-anchor="middle" font-size="7.6" font-weight="900" fill="#a3201c" font-family="'Lilita One', sans-serif" textLength="44" lengthAdjust="spacingAndGlyphs" transform="rotate(-3 -2 -26)">NOAH&#8217;S ARK</text>
     </g>
     <rect x="-90" y="-92" width="176" height="94" fill="transparent"/></g>`,
+  // Nobody lives there, so no lights: just two little eyes blinking between the boards.
+  lit: `<g transform="scale(.86) translate(-24 0) rotate(-3)"><g class="blink-eyes" fill="#ffe28a"><circle cx="13" cy="-41.5" r="1.3"/><circle cx="17.6" cy="-41.5" r="1.3"/></g></g>`,
 });
 
 const signpost = (text: string): Prop => ({
@@ -619,6 +631,8 @@ const tent = (a: string, b: string): Prop => ({
   r: 26, poke: 'wobble', sfx: 'rustle',
   svg: `${shadow(26, 0.18)}<path d="M-26 0 L0 -36 L26 0 Z" fill="${a}"/><path d="M0 -36 L-8 0 H8 Z" fill="${b}"/>
     <path d="M0 -36 L0 -42" stroke="#7a5233" stroke-width="2"/><path d="M0 -42 L8 -39 L0 -37 Z" fill="#e8352f"/>`,
+  // A lantern inside, glowing through the door flap.
+  lit: `${pool(0, -8, 26, 0.6)}<path d="M0 -26 L-6 0 H6 Z" fill="#ffc86a"/>`,
 });
 
 const campfire = (): Prop => ({
@@ -626,6 +640,7 @@ const campfire = (): Prop => ({
   svg: `${shadow(14, 0.2)}<g fill="#8f9aa0"><circle cx="-11" cy="-2" r="3"/><circle cx="-4" cy="0" r="3"/><circle cx="4" cy="0" r="3"/><circle cx="11" cy="-2" r="3"/></g>
     <path d="M-10 -3 L10 -8 M-10 -8 L10 -3" stroke="#7a5233" stroke-width="3.5" stroke-linecap="round"/>
     <g class="flicker"><path d="M0 -26 Q9 -14 5 -6 H-5 Q-9 -14 0 -26Z" fill="#ff8a1f"/><path d="M0 -18 Q5 -11 3 -6 H-3 Q-5 -11 0 -18Z" fill="#ffd23f"/></g>`,
+  lit: `${pool(0, -10, 40, 0.7)}<g class="flicker"><path d="M0 -26 Q9 -14 5 -6 H-5 Q-9 -14 0 -26Z" fill="#ff9a2e"/><path d="M0 -18 Q5 -11 3 -6 H-3 Q-5 -11 0 -18Z" fill="#ffe08a"/></g>`,
 });
 
 const pumpkin = (s = 1): Prop => ({
@@ -695,6 +710,7 @@ const sprinkler = (): Prop => ({
 const firefly = (): Prop => ({
   r: 12, poke: 'flyoff', fx: 'sparkle', sfx: 'chime',
   svg: `${hit(12, -22)}<g class="bob"><circle cx="0" cy="-22" r="7" fill="#fff3a0" opacity=".3"/><circle cx="0" cy="-22" r="3" fill="#ffe14d"/></g>`,
+  lit: `<g class="bob">${pool(0, -22, 16)}<circle cx="0" cy="-22" r="3" fill="#fff1b8"/></g>`,
 });
 
 /** Buttercup, Grace's bunny, sitting by the path. */
@@ -717,6 +733,7 @@ const house = (wall: string, roof: string, door = '#e8352f'): Prop => ({
     <rect x="-20" y="-28" width="12" height="11" fill="#cfe6f5" stroke="#fff" stroke-width="2"/><path d="M-14 -28 V-17 M-20 -22.5 H-8" stroke="#fff" stroke-width="1.2"/>
     <rect x="8" y="-28" width="12" height="11" fill="#ffe7a3" stroke="#fff" stroke-width="2"/><path d="M14 -28 V-17 M8 -22.5 H20" stroke="#fff" stroke-width="1.2"/>
     <rect x="-5" y="-18" width="10" height="18" rx="1" fill="${door}"/><circle cx="2.5" cy="-9" r="1" fill="#ffc12e"/>`,
+  lit: `${pane(-20, -28, 12, 11)}${pane(8, -28, 12, 11)}<path d="M-14 -28 V-17 M-20 -22.5 H-8 M14 -28 V-17 M8 -22.5 H20" stroke="#c98a3a" stroke-width="1.2"/>${pool(0, 2, 20, 0.3)}`,
 });
 const mailbox = (): Prop => ({
   r: 14, poke: 'hop', sfx: 'knock',
@@ -746,6 +763,7 @@ const catWindow = (): Prop => ({
     <path d="M-4.5 -20 L-3.5 -25 L-1 -21 Z M4.5 -20 L3.5 -25 L1 -21 Z" fill="#e8892f"/>
     <path d="M-3 -17.5 h2 M1 -17.5 h2" stroke="#2b2b2b" stroke-width="1.1" stroke-linecap="round"/></g>
     <rect x="-14" y="-10" width="28" height="3" fill="#fff"/>`,
+  lit: `${pane(-12, -28, 24, 18)}<g fill="#5a3a26"><ellipse cx="0" cy="-12" rx="7" ry="4"/><circle cx="0" cy="-17" r="5"/><path d="M-4.5 -20 L-3.5 -25 L-1 -21 Z M4.5 -20 L3.5 -25 L1 -21 Z"/></g><rect x="-14" y="-10" width="28" height="3" fill="#fff"/>`,
 });
 const bin = (): Prop => ({
   r: 10, poke: 'wobble', sfx: 'knock',
@@ -764,6 +782,7 @@ const homePorch = (): Prop => ({
     <path d="M-10 -32 Q0 -38 10 -32" fill="none" stroke="#23925a" stroke-width="3"/>
     <rect x="-14" y="0" width="28" height="7" rx="1.5" fill="#a8743a"/>
     <text x="0" y="5.6" text-anchor="middle" font-size="5.4" font-weight="900" fill="#fff" font-family="sans-serif">MICAH</text>`,
+  lit: `${pane(-30, -36, 16, 14)}${pane(14, -36, 16, 14)}${pool(0, -30, 14)}<circle cx="0" cy="-30.5" r="1.8" fill="#fff1b8"/>${pool(0, 4, 30, 0.3)}`,
 });
 
 // ── Levels 101-150: a road trip, from the lighthouse to the lake ──
@@ -778,6 +797,7 @@ const lighthouse = (): Prop => ({
     <rect x="-6" y="-80" width="12" height="10" fill="#ffe28a" stroke="#2d3e4a" stroke-width="1.6"/>
     <circle class="lamp-glow" cx="0" cy="-75" r="9" fill="#fff3a0" opacity=".6"/>
     <path d="M-8 -80 L0 -88 L8 -80 Z" fill="#e8352f"/>`,
+  lit: `${pool(0, -75, 34)}<path d="M6 -78 L70 -92 V-60 Z" fill="#ffe28a" opacity=".22"/><rect x="-6" y="-80" width="12" height="10" fill="#fff1b8"/>`,
 });
 const gull = (): Prop => ({
   r: 12, poke: 'flyoff', sfx: 'tweet',
@@ -864,6 +884,7 @@ const camper = (): Prop => ({
     <rect x="-28" y="-18" width="54" height="12" rx="4" fill="#e8352f"/>
     <rect x="-22" y="-27" width="12" height="8" rx="2" fill="#cfe6f5"/><rect x="-6" y="-27" width="12" height="8" rx="2" fill="#cfe6f5"/><path d="M12 -27 H22 Q26 -27 26 -20 H12 Z" fill="#cfe6f5"/>
     <circle cx="-16" cy="-5" r="5.5" fill="#2b2b2b"/><circle cx="14" cy="-5" r="5.5" fill="#2b2b2b"/><circle cx="-16" cy="-5" r="2" fill="#c9cdd0"/><circle cx="14" cy="-5" r="2" fill="#c9cdd0"/>`,
+  lit: `${pane(-22, -27, 12, 8, 2)}${pane(-6, -27, 12, 8, 2)}`,
 });
 
 const barn = (): Prop => ({
@@ -873,6 +894,7 @@ const barn = (): Prop => ({
     <path d="M-32 -36 H32" stroke="#fff" stroke-width="2.6"/><path d="M-22 -52 H22" stroke="#fff" stroke-width="2.6"/>
     <rect x="-12" y="-26" width="24" height="26" fill="#a3201c" stroke="#fff" stroke-width="2.4"/><path d="M-12 -26 L12 0 M12 -26 L-12 0" stroke="#fff" stroke-width="2"/>
     <rect x="-5" y="-46" width="10" height="8" fill="#ffe7a3" stroke="#fff" stroke-width="1.6"/>`,
+  lit: `${pane(-5, -46, 10, 8)}${pool(0, -6, 16, 0.6)}`,
 });
 const chicken = (): Prop => ({
   r: 10, poke: 'hop', fx: 'heart', sfx: 'tweet',
@@ -1005,6 +1027,7 @@ const ferris = (): Prop => {
     say: ['The Ferris wheel! Micah prefers the ground.', 'Round and round. Micah watches every car.'],
     svg: `${shadow(26, 0.15)}<path d="M-20 0 L0 -40 L20 0" stroke="#2d3e4a" stroke-width="3" fill="none"/>
       <g transform="translate(0 -40)"><g class="spin-slow"><circle r="30" fill="none" stroke="#e8352f" stroke-width="3"/>${spokes}${cars}</g><circle r="3" fill="#ffc12e"/></g>`,
+    lit: `${pool(0, -40, 46)}<circle cx="0" cy="-40" r="30" fill="none" stroke="#ffe08a" stroke-width="1.4" stroke-dasharray="1.5 6" stroke-linecap="round"/>`,
   };
 };
 const bigTop = (): Prop => ({
@@ -1013,6 +1036,7 @@ const bigTop = (): Prop => ({
     <path d="M-30 -20 L0 -46 L-14 -20 Z M-2 -20 L0 -46 L12 -20 Z M30 -20 L0 -46 L24 -20 Z" fill="#e8352f"/>
     <path d="M-24 0 V-20 M-12 0 V-20 M0 0 V-20 M12 0 V-20 M24 0 V-20" stroke="#e8352f" stroke-width="5"/>
     <path d="M-6 0 V-14 Q0 -18 6 -14 V0 Z" fill="#173a52"/><path d="M0 -46 V-54" stroke="#2d3e4a" stroke-width="1.6"/><path d="M0 -54 L8 -51 L0 -49 Z" fill="#ffc12e"/>`,
+  lit: `${pool(0, -8, 24, 0.6)}<path d="M-6 0 V-14 Q0 -18 6 -14 V0 Z" fill="#ffc86a"/>${[-24, -12, 0, 12, 24].map((x) => `<circle cx="${x * 1.1}" cy="${f(-20 - (24 - Math.abs(x)) * 1.05)}" r="1.4" fill="#fff1b8"/>`).join('')}`,
 });
 const cottonCandy = (): Prop => ({
   r: 10, poke: 'bounce', fx: 'heart', sfx: 'pop',
@@ -1039,6 +1063,7 @@ const cabin = (): Prop => ({
     <path d="M-32 -30 L0 -54 L32 -30 Z" fill="#3f5a4a" stroke="#2b3f33" stroke-width="1.6" stroke-linejoin="round"/>
     <rect x="14" y="-56" width="7" height="14" fill="#8f9aa0"/><g class="flicker"><path d="M17 -58 q3 -5 0 -9" stroke="#d6dde2" stroke-width="2" fill="none" opacity=".7"/></g>
     <rect x="-18" y="-26" width="11" height="10" fill="#ffe28a" stroke="#fff" stroke-width="1.6"/><rect x="5" y="-20" width="10" height="20" fill="#e8352f"/>`,
+  lit: `${pane(-18, -26, 11, 10)}${pool(10, 2, 18, 0.35)}`,
 });
 const dock = (): Prop => ({
   r: 28, poke: 'wobble', fx: 'drop', sfx: 'knock',
@@ -1093,6 +1118,7 @@ const greenhouse = (): Prop => ({
   svg: `${shadow(38, 0.12)}<path d="M-36 0 V-34 Q0 -64 36 -34 V0 Z" fill="#d8f4ff" fill-opacity=".55" stroke="#fff" stroke-width="2.4"/>
     <path d="M-18 0 V-48 M0 0 V-53 M18 0 V-48 M-36 -17 H36 M-36 -34 Q0 -50 36 -34" stroke="#fff" stroke-width="2" fill="none"/>
     <circle cx="-26" cy="-8" r="7" fill="#3f9a4a"/><circle cx="22" cy="-10" r="8" fill="#4fb35a"/><circle cx="-4" cy="-12" r="6" fill="#ff8fb1"/>`,
+  lit: `${pool(0, -24, 44, 0.75)}${[-24, -8, 8, 24].map((x, i) => `<circle cx="${x}" cy="${-38 + (i % 2) * 6}" r="1.6" fill="#fff1b8"/>`).join('')}`,
 });
 const monstera = (): Prop => ({
   r: 20, poke: 'rustle', fx: 'leaf', sfx: 'rustle',
@@ -1163,6 +1189,7 @@ const oven = (): Prop => ({
     <rect x="-18" y="-30" width="36" height="22" rx="3" fill="#3b2a1d"/><rect x="-14" y="-26" width="28" height="14" rx="2" fill="#ff8a1f" class="lamp-glow"/>
     <ellipse cx="-4" cy="-17" rx="7" ry="3" fill="#c9893f"/><rect x="-18" y="-38" width="36" height="3" rx="1.5" fill="#8f8a7a"/>
     ${[-14, -6, 2, 10].map((x) => `<circle cx="${x}" cy="-41" r="1.8" fill="#e8352f"/>`).join('')}`,
+  lit: `${pool(0, -19, 30, 0.8)}<rect x="-14" y="-26" width="28" height="14" rx="2" fill="#ffa53a"/><ellipse cx="-4" cy="-17" rx="7" ry="3" fill="#c9893f"/>`,
 });
 const flourSack = (): Prop => ({
   r: 14, poke: 'bounce', fx: 'snow', sfx: 'boing',
@@ -1245,11 +1272,13 @@ const train = (): Prop => ({
     <g class="flicker"><circle cx="21" cy="-40" r="4" fill="#d6dde2" opacity=".8"/><circle cx="26" cy="-46" r="3" fill="#d6dde2" opacity=".6"/></g>
     <rect x="-28" y="-26" width="9" height="8" fill="#ffe7a3"/><rect x="-16" y="-26" width="9" height="8" fill="#ffe7a3"/><rect x="-4" y="-26" width="9" height="8" fill="#ffe7a3"/>
     ${[-24, -8, 8, 22].map((x) => `<circle cx="${x}" cy="-5" r="5" fill="#2b2b2b"/><circle cx="${x}" cy="-5" r="2" fill="#ffc12e"/>`).join('')}`,
+  lit: `${pane(-28, -26, 9, 8)}${pane(-16, -26, 9, 8)}${pane(-4, -26, 9, 8)}${pool(32, -14, 14)}<circle cx="31" cy="-14" r="2" fill="#fff1b8"/>`,
 });
 const stationClock = (): Prop => ({
   r: 14, poke: 'spin', sfx: 'chime',
   svg: `${shadow(6, 0.15)}<rect x="-1.6" y="-40" width="3.2" height="40" fill="#2d3e4a"/><circle cx="0" cy="-44" r="10" fill="#fff" stroke="#2d3e4a" stroke-width="2.4"/>
     <path d="M0 -44 V-51 M0 -44 L5 -41" stroke="#2d3e4a" stroke-width="1.6" stroke-linecap="round"/>`,
+  lit: `${pool(0, -44, 18)}<circle cx="0" cy="-44" r="8.6" fill="#fff4d6"/><path d="M0 -44 V-51 M0 -44 L5 -41" stroke="#2d3e4a" stroke-width="1.6" stroke-linecap="round"/>`,
 });
 const suitcase = (c: string): Prop => ({
   r: 12, poke: 'hop', sfx: 'knock',
@@ -2224,6 +2253,7 @@ export function sceneryHTML(s: SceneInput): string {
     // Props, placed where they never cover the path, a level, or the area name.
     const placed: { x: number; y: number; r: number }[] = [];
     const items: { x: number; y: number; html: string }[] = [];
+    let lights = '';
     for (const [make, count] of t.props(r)) {
       for (let k = 0; k < count; k++) {
         const p = make();
@@ -2233,6 +2263,7 @@ export function sceneryHTML(s: SceneInput): string {
           if ((out && x + p.r > out.x && x - p.r < out.x + out.w && y > out.y && y - p.r * 1.6 < out.y + out.h) || !clearOf(x, y, p.r, placed, keep, extra?.keepRightOf)) continue;
           placed.push({ x, y, r: p.r });
           items.push({ x, y, html: wrap(x, y, p) });
+          if (p.lit) lights += `<g transform="translate(${f(x)} ${f(y)})">${p.lit}</g>`;
           break;
         }
       }
@@ -2240,6 +2271,12 @@ export function sceneryHTML(s: SceneInput): string {
     // Draw back to front so lower props overlap higher ones.
     items.sort((a, c) => a.y - c.y);
     svg += items.map((i) => i.html).join('');
+
+    // After sunset: the area dims under a soft night tint, then windows, lamps and fires glow
+    // on top of it, with a few fireflies over the grass. Hidden by day (see nightlight.ts).
+    let ff = '';
+    if (isGreen(t.ground)) for (let i = 0; i < 6; i++) ff += `<circle class="twinkle" style="animation-delay:-${f(r() * 3)}s" cx="${f(r() * w)}" cy="${f(b.top + 30 + r() * (b.bottom - b.top - 60))}" r="1.7" fill="#ffe27a"/>`;
+    svg += `<g class="nite"><path class="nite-tint" d="${ground}"/><g class="nite-light">${lights}</g>${ff ? `<g class="nite-ff">${ff}</g>` : ''}</g>`;
 
     // Ambient extras: falling snow on Snow Day, drifting confetti and sparkles for the parties.
     if (zi === 5) for (let i = 0; i < 22; i++) svg += `<circle class="flake" style="animation-delay:-${f(r() * 7)}s;animation-duration:${f(6 + r() * 4)}s" cx="${f(r() * w)}" cy="${f(b.top + r() * (b.bottom - b.top - 140))}" r="${f(1.4 + r() * 1.8)}" fill="#fff"/>`;
@@ -2274,12 +2311,14 @@ export function sceneryHTML(s: SceneInput): string {
       .map(([o, t]) => `<stop offset="${f(1 - o)}" stop-color="${t[key]}"/>`).join('')}</linearGradient>`;
   const d = pathD(nodes);
   const pathSvg = `<svg class="path-layer" viewBox="0 0 ${w} ${s.height}" style="height:${s.height}px" preserveAspectRatio="none">
-    <defs>${grad('trail-fill', 'path')}${grad('trail-edge', 'edge')}</defs>
+    <defs>${grad('trail-fill', 'path')}${grad('trail-edge', 'edge')}
+      <radialGradient id="warm-pool"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".38"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient></defs>
     <path d="${d}" fill="none" stroke="#0002" stroke-width="32" stroke-linecap="round" transform="translate(0 3)"/>
     <path d="${d}" fill="none" stroke="url(#trail-edge)" stroke-width="30" stroke-linecap="round"/>
     <path d="${d}" fill="none" stroke="url(#trail-fill)" stroke-width="23" stroke-linecap="round"/>
     <path d="${d}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".22" transform="translate(-4 -1)"/>
     ${trailDetail(s, path)}
+    <path class="nite nite-trail" d="${d}" fill="none" stroke-width="32" stroke-linecap="round"/>
   </svg>`;
 
   return layers.join('') + pathSvg;
