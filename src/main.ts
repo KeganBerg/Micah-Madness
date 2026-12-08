@@ -91,6 +91,7 @@ import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from '
 import { CARE, CARE_ICONS, careLine, careOpen, careToday, doCare } from './care';
 import { YOSHI_YARD } from './yoshi';
 import { BUTTERCUP_YARD } from './buttercup';
+import { CHARGE, FRIEND_HEART as HEART, HELPERS, HELPS_PER_LEVEL, addCharge, helperCells, helperFace, helperSvg, helperTurn, helpersOpen } from './helpers';
 import { runLaunch } from './launch';
 import { floatLabel, installTapFx, pop, pressDown, pressUp, replay } from './tap';
 import { BADGES, awardBadges, bump, isEarned, type Badge } from './badges';
@@ -1636,6 +1637,7 @@ const HOW_TO: [string, string][] = [
   ['Junk', 'Get it to the bottom row and Micah eats it.'],
   ['Parcels', 'Too heavy to swap. A match beside one tears it open. Red tape takes two.'],
   ['Burrs', 'A burr pins a piece. Match next to it to pick it out. Pick none and it spreads.'],
+  ['Buttercup and Yoshi', 'Clearing pieces fills a heart. Tap the friend: Buttercup hops a row, Yoshi dust-bathes a patch. Once a level.'],
   ['Stars', 'Spend them in Micah\u2019s Yard. Biscuits buy treats in the shop.'],
 ];
 
@@ -2206,6 +2208,16 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   let over = false;
   let treatMode = false;
   let dustMode = false;
+  // Buttercup and Yoshi (helpers.ts): clearing pieces fills a heart, then one of them helps once.
+  const friends = helpersOpen(Math.max(level.id, unlockedUpTo(save)));
+  const friend = helperTurn(save.tally.helps ?? 0, friends);
+  /** ?friend starts every level with the heart full, to preview the helpers. */
+  let friendCharge = new URLSearchParams(location.search).has('friend') ? CHARGE : 0;
+  let friendUsed = 0;
+  let friendMode = false;
+  let friendJustReady = false;
+  /** The friend's own clears (and the victory lap) don't refill the heart. */
+  let friendBusy = false;
   /** The board just before the last swap, for the Orthopedic Bed's undo. */
   type Snap = { grid: Grid; mud: number[][]; yarn: boolean[][]; leaf: boolean[][]; bubble: boolean[][]; burr: boolean[][]; remaining: number[]; moves: number; score: number; goalsDone: number };
   let undoSnap: Snap | null = null;
@@ -2216,6 +2228,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   let bestChain = 1;
   let lastGoalsHtml = '';
   let lastToolsHtml = '';
+  let lastFriendHtml = '';
   let hintTimer = 0;
   // A level counts as lost until it is won, so quitting or closing the tab ends the streak too.
   const streakAtStart = save.winStreak;
@@ -2293,6 +2306,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       <div class="info-row">
         <div class="mascot">
           <div class="mascot-face">${micahImg('mascot-img micah-idle')}</div>
+          <div class="friend-slot"></div>
           <div class="bubble" aria-live="polite"></div>
         </div>
         <div class="goals${level.goals.length > 2 ? ' many' : ''}"></div>
@@ -2568,6 +2582,12 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     save.seen.push(`tool-${newTool}`);
     persist(save);
   }
+  // A friend's first visit gets the same: Buttercup at level 13, Yoshi at 15.
+  const newFriend = friend && !newTool && HELPERS[friend].unlock <= level.id && !save.seen.includes(`friend-${friend}`) ? friend : null;
+  if (newFriend) {
+    save.seen.push(`friend-${newFriend}`);
+    persist(save);
+  }
 
   // Level 1, first visit: a paw shows the very first swap until the player makes it.
   let guideEl: HTMLElement | null = null;
@@ -2636,9 +2656,87 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
           ${icon(id, 'tool-icon')}<span class="label">${BOOSTERS[id].short ?? BOOSTERS[id].name}</span><span class="count ${save.inventory[id] ? '' : 'empty'}">${save.inventory[id] || UI.plus}</span>${newTool === id ? '<em class="new-badge">New</em>' : ''}</button>`,
       )
       .join('');
+    const fh = friendHtml();
+    if (fh !== lastFriendHtml) {
+      const slot = screen.querySelector<HTMLElement>('.friend-slot')!;
+      slot.innerHTML = lastFriendHtml = fh;
+      slot.querySelector('.friend')?.addEventListener('click', callFriend);
+    }
     if (toolsHtml === lastToolsHtml) return;
     screen.querySelector('.tools')!.innerHTML = lastToolsHtml = toolsHtml;
     screen.querySelectorAll<HTMLButtonElement>('.tool').forEach((b) => b.addEventListener('click', () => useTool(b.dataset.id as BoosterId)));
+  }
+
+  /** The sixth slot of the item bar: whichever friend is visiting, with a heart that fills as you clear pieces. */
+  function friendHtml(): string {
+    if (!friend) return '';
+    const f = HELPERS[friend];
+    const spent = friendUsed >= HELPS_PER_LEVEL;
+    const fill = spent ? 0 : Math.round((friendCharge / CHARGE) * 20) * 5;
+    const ready = !spent && friendCharge >= CHARGE;
+    const state = spent ? 'helped' : ready ? 'ready' : `${fill}% there`;
+    return `<button class="friend ${ready ? 'ready' : ''} ${spent ? 'spent' : ''} ${friendMode ? 'active' : ''} ${newFriend === friend ? 'spotlight' : ''}" data-friend="${friend}" style="--fill:${fill}" aria-label="${f.name}: ${f.desc} ${state}">
+      <span class="friend-pic">${helperFace(friend)}</span><span class="friend-heart" aria-hidden="true">${spent ? UI.check : HEART}</span>${newFriend === friend ? '<em class="new-badge">New</em>' : ''}</button>`;
+  }
+
+  function callFriend() {
+    if (busy || over || !friend) return;
+    const f = HELPERS[friend];
+    if (friendUsed >= HELPS_PER_LEVEL) return say(`${f.name} already helped. Next level!`);
+    if (friendCharge < CHARGE) return say(`Fill the heart, then ${f.name} helps!`);
+    friendMode = !friendMode;
+    treatMode = dustMode = false;
+    say(friendMode ? f.aim : `${f.name} will wait.`);
+    lastToolsHtml = lastFriendHtml = '';
+    renderHud();
+  }
+
+  /** Buttercup hops across row r, or Yoshi rolls in a dust bath at (r, c). Free: it doesn't cost a move. */
+  async function friendHelps(p: Pos) {
+    if (!friend) return;
+    const id = friend;
+    friendMode = false;
+    friendUsed++;
+    friendCharge = 0;
+    undoSnap = null;
+    bump(save, 'helps');
+    persist(save);
+    await runLocked(async () => {
+      friendBusy = true;
+      clearHint();
+      const pal = document.createElement('div');
+      pal.className = `pal pal-${id}`;
+      pal.innerHTML = helperSvg(id);
+      pal.style.setProperty('--r', String(p[0]));
+      pal.style.setProperty('--c', String(p[1]));
+      boardEl.append(pal);
+      say(HELPERS[id].go, 'big');
+      hearts(mascot, 3);
+      if (id === 'buttercup') {
+        sfx.hop();
+        await wait(820);
+      } else {
+        sfx.dust();
+        const [x, y] = [((p[1] + 0.5) / COLS) * 100, ((p[0] + 0.5) / ROWS) * 100];
+        ring(boardEl, x, y, '#d9c6a3', 2.2);
+        const cloud = document.createElement('div');
+        cloud.className = 'dust-bath';
+        cloud.style.setProperty('--r', String(p[0]));
+        cloud.style.setProperty('--c', String(p[1]));
+        boardEl.append(cloud);
+        setTimeout(() => cloud.remove(), 1100);
+        await wait(620);
+      }
+      setTimeout(() => pal.remove(), 500);
+      pal.classList.add('bye');
+      await cascade([], helperCells(id, grid, p[0], p[1]));
+      friendBusy = false;
+    });
+    friendBusy = false;
+    lastFriendHtml = '';
+    renderHud();
+    armHint();
+    await checkEnd();
   }
 
   const goalsMet = () => level.goals.every((g, i) => (g.type === 'score' ? score >= g.target : remaining[i] <= 0));
@@ -2776,6 +2874,11 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       if (torn.dented.length && !torn.broken.length) sfx.snip();
       const points = res.cleared.size * 20 * chain + res.created.length * 100;
       score += points;
+      if (friend && !friendBusy && !over && friendUsed < HELPS_PER_LEVEL) {
+        const was = friendCharge;
+        friendCharge = addCharge(friendCharge, res.cleared.size);
+        if (was < CHARGE && friendCharge >= CHARGE) friendJustReady = true;
+      }
       // Matches right beside the boss (and blasts into it) knock its health down.
       let bossBeaten = false;
       if (bossGoal >= 0 && remaining[bossGoal] > 0) {
@@ -2913,6 +3016,11 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       chain++;
       preferredNow = [];
       forcedNow = [];
+    }
+    if (friendJustReady && friend && !over) {
+      friendJustReady = false;
+      sfx.goal();
+      say(`${HELPERS[friend].name} is ready! Tap her.`, 'big');
     }
     if (!hasMove(grid, locked)) {
       say('No moves left, so Micah shuffled the board.', 'big');
@@ -3196,14 +3304,14 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     }
     if (id === 'treat') {
       treatMode = !treatMode;
-      dustMode = false;
+      dustMode = friendMode = false;
       say(treatMode ? 'Tap any piece and Micah will eat it.' : 'Treat put away.');
       renderHud();
       return;
     }
     if (id === 'dust') {
       dustMode = !dustMode;
-      treatMode = false;
+      treatMode = friendMode = false;
       say(dustMode ? 'Tap a piece. Every piece like it turns into the kind you need.' : 'Magic Dust put away.');
       renderHud();
       return;
@@ -3806,6 +3914,10 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       void dustTile(p);
       return;
     }
+    if (friendMode) {
+      void friendHelps(p);
+      return;
+    }
     dragStart = { p, x: e.clientX, y: e.clientY };
     pressedPiece = tileEls.get(grid[p[0]][p[1]]?.id ?? -1)?.querySelector('.piece') ?? null;
     pressDown(pressedPiece);
@@ -3900,6 +4012,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       showCursor();
       if (treatMode) return void eatTile(cursor);
       if (dustMode) return void dustTile(cursor);
+      if (friendMode) return void friendHelps(cursor);
       if (selected && selected[0] === cursor[0] && selected[1] === cursor[1]) {
         selectCell(null);
         announce('Put down.');
@@ -3938,6 +4051,11 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     window.setTimeout(() => {
       if (over) return;
       say(`New tool: ${BOOSTERS[newTool].name}! ${BOOSTERS[newTool].desc}`, 'big');
+    }, bossInfo ? 4200 : 2200);
+  } else if (newFriend) {
+    window.setTimeout(() => {
+      if (over) return;
+      say(`${HELPERS[newFriend].name} is here! Fill her heart and she helps.`, 'big');
     }, bossInfo ? 4200 : 2200);
   }
   // Safety: a fresh board never starts with a match, but boosters could create none anyway.
