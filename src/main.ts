@@ -57,6 +57,7 @@ import { BOOSTER_ICONS, BUBBLE_OVERLAY, BURR_OVERLAY, KINDS, UI, YARN_OVERLAY, p
 import { backdropHTML } from './backdrop';
 import { COSTUMES, costumeById, costumeUrl, isUnlocked, unlockText, type Costume } from './costumes';
 import { startYard } from './roam';
+import { rainyDay } from './living';
 import { startArrange } from './arrange';
 import { noahsArk, owlSVG, sceneryHTML, wireScenery } from './scenery';
 import { canRest, carries, clearSome, headStart, restAfterLoss, washSome } from './rested';
@@ -93,7 +94,7 @@ import { BUTTERCUP_YARD } from './buttercup';
 import { runLaunch } from './launch';
 import { floatLabel, installTapFx, pop, pressDown, pressUp, replay } from './tap';
 import { BADGES, awardBadges, bump, isEarned, type Badge } from './badges';
-import { playMusic, setHolidayMusic, setMusic, setSound, sfx } from './sound';
+import { playMusic, setHolidayMusic, setMusic, setRain, setRelaxMusic, setSound, sfx } from './sound';
 import { callout, confetti, confettiRain, countUp, glow, hearts, hype, ring, shakeBoard } from './juice';
 import { canVibrate, haptic, setHaptics } from './haptics';
 import { shareCard } from './share';
@@ -132,9 +133,11 @@ document.addEventListener('visibilitychange', () => {
 onSavedElsewhere((data) => {
   save = data;
   setSound(save.sound);
+  setRelaxMusic(save.relax);
   setMusic(save.music);
 });
 setSound(save.sound);
+setRelaxMusic(save.relax);
 setMusic(save.music);
 setHaptics(save.haptics);
 installTapFx();
@@ -199,6 +202,16 @@ const WALKS_PREVIEW = (() => {
   }
 })();
 const walksOpen = () => puzzlesOpen(save.stars, WALKS_PREVIEW);
+/** ?rain in the address makes it rain in the Living Room window. */
+const RAIN_PREVIEW = (() => {
+  try {
+    return new URLSearchParams(location.search).has('rain');
+  } catch {
+    return false;
+  }
+})();
+/** Rain turned on or off by tapping the Living Room window (until the page reloads). */
+let rainPick: boolean | null = null;
 // Micah's Winter: the map and the Yard play the holiday track.
 setHolidayMusic(winterSnowing(new Date(), WINTER_PREVIEW));
 /** Weekly and winter levels sit outside the map. */
@@ -821,7 +834,7 @@ function showYard(): void {
       : newYear
       ? '<b>Happy New Year!</b> Fireworks tonight.'
       : area.id === 'living'
-      ? 'Tap anything. Stay cozy.'
+      ? 'Stay cozy. Tap the window for rain.'
       : 'Tap anything to play. Catch falling things before Micah eats them.';
   const now = new Date();
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
@@ -958,8 +971,15 @@ function showYard(): void {
   let stopRoam: (() => void) | null = null;
   let arkLine = 0;
   const arkLines = noahsArk().say ?? [];
-  mount(screen, () => stopRoam?.());
+  mount(screen, () => {
+    stopRoam?.();
+    setRain(false);
+  });
   const sceneEl = screen.querySelector<SVGSVGElement>('.yard-scene')!;
+  // Rain on the Living Room window: some days it just rains, and Relax brings it too.
+  const raining = area.id === 'living' && (rainPick ?? (RAIN_PREVIEW || save.relax || (rainyDay() && season !== 'winter')));
+  sceneEl.classList.toggle('rain-on', raining);
+  setRain(raining);
   if (yardArrange) {
     // Micah and Yoshi wait while things are moved; each drop is saved straight away.
     stopRoam = startArrange(sceneEl, placeDecor(save.layout).filter((d) => d.area === area.id && owned.includes(d.id)), {
@@ -1029,6 +1049,11 @@ function showYard(): void {
       if (prize.kind === 'outfit') window.setTimeout(() => toast('It’s in Micah’s Closet.'), 2600);
       const hintEl = screen.querySelector('.yard-hint');
       if (hintEl) hintEl.innerHTML = digState(save) === 'ready' ? '<b>Micah buried something!</b> Tap the mound.' : 'Tap anything to play. Catch falling things before Micah eats them.';
+    },
+    onRain: (on) => {
+      rainPick = on;
+      setRain(on);
+      haptic.tick();
     },
     onArk: () => {
       haptic.tick();
@@ -1629,6 +1654,9 @@ function showSettings(): void {
       <button class="setting-row" data-act="music" role="switch" aria-checked="${save.music}">
         <span>${save.music ? UI.musicOn : UI.musicOff}</span><b>Music</b><i class="switch"></i>
       </button>
+      <button class="setting-row" data-act="relax" role="switch" aria-checked="${save.relax}">
+        <span>${UI.relax}</span><b>Relax music</b><i class="switch"></i>
+      </button>
       ${canVibrate() ? `<button class="setting-row" data-act="haptics" role="switch" aria-checked="${save.haptics}">
         <span>${UI.vibrate}</span><b>Vibration</b><i class="switch"></i>
       </button>` : ''}
@@ -1675,7 +1703,7 @@ function showSettings(): void {
     </section>
     <section>
       <h3>Music by</h3>
-      <p class="body setting-hint">MintoDog (map, Fetch, Birthday Zoomies), haruta (Puddle Hop), KiluaBoy (Rainy Day Sniffs) and Tarush Singhal (winter), shared free on OpenGameArt.org. Thank you!</p>
+      <p class="body setting-hint">MintoDog (map, Fetch, Birthday Zoomies), haruta (Puddle Hop), KiluaBoy (Rainy Day Sniffs), Tarush Singhal (winter) and Zane Little (relax). Rain by ylmir. All shared free on OpenGameArt.org. Thank you!</p>
     </section>
     <section>
       <h3>Start over</h3>
@@ -1708,10 +1736,19 @@ function showSettings(): void {
   const musicBtn = m.querySelector<HTMLButtonElement>('[data-act="music"]')!;
   musicBtn.addEventListener('click', () => {
     save.music = !save.music;
+    setRelaxMusic(save.relax);
     setMusic(save.music);
     persist(save);
     musicBtn.setAttribute('aria-checked', String(save.music));
     musicBtn.querySelector('span')!.innerHTML = save.music ? UI.musicOn : UI.musicOff;
+  });
+  const relaxBtn = m.querySelector<HTMLButtonElement>('[data-act="relax"]')!;
+  relaxBtn.addEventListener('click', () => {
+    save.relax = !save.relax;
+    setRelaxMusic(save.relax);
+    persist(save);
+    relaxBtn.setAttribute('aria-checked', String(save.relax));
+    if (save.relax && !save.music) toast('Turn Music on to hear it.');
   });
 
   const cloudMsg = m.querySelector<HTMLElement>('.cloud-msg')!;
@@ -1790,6 +1827,7 @@ function showSettings(): void {
     const n = Object.keys(incoming.stars).length;
     save = incoming;
     setSound(save.sound);
+    setRelaxMusic(save.relax);
     setMusic(save.music);
     persist(save);
     sfx.coin();
@@ -1814,6 +1852,7 @@ function showSettings(): void {
     }
     save = freshSave();
     setSound(save.sound);
+    setRelaxMusic(save.relax);
     setMusic(save.music);
     persist(save);
     m.remove();
@@ -3909,6 +3948,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
 function adoptSave(next: SaveData): void {
   save = next;
   setSound(save.sound);
+  setRelaxMusic(save.relax);
   setMusic(save.music);
   setHaptics(save.haptics);
   persist(save, false);

@@ -112,6 +112,8 @@ export interface YardHooks {
   onItem?: (id: string) => void;
   /** Noah's Ark, over the back fence, was tapped. */
   onArk?: () => void;
+  /** The Living Room window was tapped: rain starts (true) or stops (false). */
+  onRain?: (on: boolean) => void;
   /** Micah reached her dig spot and dug. Returns where she buries the next one if she found something. */
   onDig?: () => { x: number; y: number } | null;
   /** Micah tore open today's advent present. */
@@ -1084,6 +1086,20 @@ export function startYard(
         if (!(await wait(1200, t))) return;
         setPose('sit');
         say('♥');
+      });
+      return;
+    }
+    if (target.closest('.lr-window')) {
+      // Rain on, rain off. Micah goes to the window to watch it.
+      const on = !svgEl.classList.contains('rain-on');
+      svgEl.classList.toggle('rain-on', on);
+      hooks.onRain?.(on);
+      command(async (t) => {
+        onTop = null;
+        if (!(await moveTo(70, 190, t, 130))) return;
+        face(true);
+        setPose('sit');
+        say(on ? '\u2614' : '\u2665');
       });
       return;
     }

@@ -200,7 +200,28 @@ function windowView(time: YardTime, look: Season): string {
     look === 'winter'
       ? `<g class="lr-flakes">${Array.from({ length: 14 }, (_, i) => `<circle class="lr-flake" cx="${24 + ((i * 37) % 74)}" cy="${18 + ((i * 23) % 30)}" r="${i % 3 ? 1.1 : 1.6}" fill="#fff" style="animation-delay:-${((i * 0.7) % 5).toFixed(1)}s"/>`).join('')}</g>`
       : '';
-  return `<g clip-path="url(#lr-glass)">${skyFill}${roof}${snowRoof}${branch}${leaves}${flakes}</g>`;
+  return `<g clip-path="url(#lr-glass)">${skyFill}${roof}${snowRoof}${branch}${leaves}${flakes}${rainOnGlass(night)}</g>`;
+}
+
+/** Rain on the glass: a grey sky, falling streaks and drops running down. Shown when the scene has .rain-on. */
+function rainOnGlass(night: boolean): string {
+  const streaks = Array.from({ length: 18 }, (_, i) => {
+    const x = 22 + ((i * 29) % 80);
+    const y = 18 + ((i * 41) % 90);
+    return `<path class="lr-drop" d="M${x} ${y} l-2 9" style="animation-delay:-${((i * 0.13) % 0.9).toFixed(2)}s"/>`;
+  }).join('');
+  const beads = [[30, 40], [48, 88], [72, 34], [86, 70], [38, 106], [92, 100], [56, 56], [80, 116]]
+    .map(([x, y], i) => `<g class="lr-bead" style="animation-delay:-${(i * 1.7).toFixed(1)}s"><path d="M${x} ${y - 10} V${y}" stroke-width=".7" opacity=".45"/><circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 1.8}"/></g>`)
+    .join('');
+  return `<g class="lr-rain"><rect x="22" y="22" width="78" height="102" fill="${night ? '#0b1a26' : '#5d7384'}" opacity="${night ? 0.45 : 0.55}"/>
+    <g stroke="#dfeaf2" stroke-width=".8" stroke-linecap="round" opacity=".7">${streaks}</g>
+    <g fill="#eef5fa" stroke="#eef5fa" opacity=".8">${beads}</g></g>`;
+}
+
+/** About one day in three is a rainy day in the Living Room window (the same all day). */
+export function rainyDay(d: Date = new Date()): boolean {
+  const k = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+  return Math.imul(k, 2654435761) >>> 0 >= 0xaaaaaaaa;
 }
 
 /** The trailing pothos hanging from the corner, like the one in Grace's window. */
@@ -249,6 +270,7 @@ export function livingRoom(time: YardTime, look: Season): string {
     ${windowView(time, look)}
     <path d="M61 22 V124 M22 73 H100" stroke="${trim}" stroke-width="3.4"/>
     <rect x="22" y="22" width="78" height="102" fill="none" stroke="#000" stroke-width="1" opacity=".1"/>
+    <rect class="lr-window" x="16" y="16" width="90" height="114" fill="transparent" role="button" aria-label="Window: tap for rain"/>
     ${look === 'winter' ? `<path d="M14 18 Q36 28 61 18 Q86 28 108 18" stroke="#2f6b3a" stroke-width="5" fill="none" stroke-linecap="round"/>${[[22, 21], [36, 24], [50, 22], [72, 22], [86, 24], [100, 21]].map(([x, y], i) => `<circle class="lr-twinkle t${i % 3}" cx="${x}" cy="${y}" r="1.8" fill="${['#e8352f', '#ffd23f', '#2f8fe0'][i % 3]}"/>`).join('')}` : ''}
     <rect x="10" y="126" width="102" height="8" rx="1.5" fill="${trim}"/><path d="M12 134 H110" stroke="#000" stroke-width="1.5" opacity=".1"/>
     ${POTHOS}

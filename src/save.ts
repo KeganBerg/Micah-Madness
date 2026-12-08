@@ -15,6 +15,8 @@ export interface SaveData {
   sound: boolean;
   /** Background music on or off (separate from sound effects). */
   music: boolean;
+  /** Relax music: one calm track everywhere instead of the bouncy ones. */
+  relax: boolean;
   /** Stars spent on yard decorations. */
   spentStars: number;
   /** Decorations bought for Micah's yard. */
@@ -85,6 +87,7 @@ export function freshSave(): SaveData {
     inventory: { treat: 2, squirrel: 2, leash: 1, dust: 1, bed: 1, zoomies: 1, micah: 1 },
     sound: true,
     music: true,
+    relax: false,
     spentStars: 0,
     decor: [],
     layout: {},
@@ -156,6 +159,7 @@ export function migrate(raw: unknown): SaveData {
     inventory,
     sound: typeof d.sound === 'boolean' ? d.sound : base.sound,
     music: typeof d.music === 'boolean' ? d.music : base.music,
+    relax: typeof d.relax === 'boolean' ? d.relax : base.relax,
     spentStars: num(d.spentStars) ?? 0,
     decor: Array.isArray(d.decor) ? d.decor.filter((x): x is string => typeof x === 'string') : [],
     layout: cleanLayout(d.layout),

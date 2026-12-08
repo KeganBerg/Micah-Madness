@@ -13,6 +13,13 @@ to mono 64 kbps MP3 and volume-matched; Candy Day has its 2.7 s silent tail trim
 | Rainy Day Sniffs (zones 3 and 7) | School Day (rain version) | KiluaBoy | https://opengameart.org/content/school-day-rain-sun-loop |
 | Birthday Zoomies (zones 4 and 8) | Joyfully (loop version) | MintoDog | https://opengameart.org/content/joyfully |
 | Map and Yard during Micah's Winter (Dec 1 to Jan 6) | Cheerful Christmas Time | Tarush Singhal | https://opengameart.org/content/cheerful-christmas-time |
+| Everywhere, when Settings > Relax music is on | Hush Hamlet (loop version) | Zane Little Music | https://opengameart.org/content/hush-hamlet |
+
+## Sounds
+
+| In the game | Sound | Artist | Source |
+|---|---|---|---|
+| Rain on the Living Room window (`src/assets/ambience/rain.mp3`) | Rain (loopable) #3, cross-faded into a 43 s loop | ylmir | https://opengameart.org/content/rain-loopable |
 
 If a track can't load (an old browser, or offline before it was ever cached), the game plays its own
 synthesized tunes from `src/sound.ts` instead.

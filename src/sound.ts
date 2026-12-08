@@ -7,11 +7,14 @@ import puddleTrack from './assets/music/puddle-hop.mp3';
 import rainyTrack from './assets/music/rainy-day-sniffs.mp3';
 import partyTrack from './assets/music/birthday-zoomies.mp3';
 import holidayTrack from './assets/music/holiday.mp3';
+import relaxTrack from './assets/music/relax.mp3';
+import rainLoop from './assets/ambience/rain.mp3';
 // Sound effects and background music have their own on/off switches and their own volume bus.
 
 let ctx: AudioContext | null = null;
 let sfxBus: GainNode | null = null;
 let musicBus: GainNode | null = null;
+let ambBus: GainNode | null = null;
 let sfxOn = true;
 let musicOn = true;
 
@@ -38,6 +41,9 @@ function graph(): AudioContext | null {
   musicBus = ctx.createGain();
   musicBus.gain.value = 0;
   musicBus.connect(comp);
+  ambBus = ctx.createGain();
+  ambBus.gain.value = 0;
+  ambBus.connect(comp);
   return ctx;
 }
 
@@ -99,6 +105,8 @@ function rebuild(): void {
   ctx = null;
   sfxBus = null;
   musicBus = null;
+  ambBus = null;
+  rain = null;
   delay = null;
   mix = null;
   playing = null;
@@ -147,6 +155,7 @@ function onRunning(): void {
   if (unlocked) return;
   unlocked = true;
   if (musicOn && wantMood) startMusic(wantMood);
+  if (wantRain) startRain();
 }
 
 const TOUCH = typeof document !== 'undefined' && 'ontouchend' in document;
@@ -220,6 +229,8 @@ export function setSound(on: boolean): void {
   sfxOn = on;
   if (on) unlock();
   if (ctx && sfxBus) sfxBus.gain.setTargetAtTime(on ? SFX_VOL : 0, ctx.currentTime, 0.02);
+  if (on && wantRain) startRain();
+  else if (!on) stopRain();
 }
 
 export function setMusic(on: boolean): void {
@@ -637,7 +648,7 @@ function midiToHz(m: number): number {
 
 let wantMood: Mood | null = null;
 let wantZone = 0;
-let playing: { mood: Mood; zone: number } | null = null;
+let playing: { mood: Mood; zone: number; url: string } | null = null;
 let tune: Tune | null = null;
 let sc: Score | null = null;
 let byStep: Map<number, Hit[]> = new Map();
@@ -657,20 +668,20 @@ function startMusic(mood: Mood): void {
   const a = ctx;
   if (!a || a.state !== 'running' || !musicBus) return;
   const zone = mood === 'level' ? wantZone : 0;
-  if (playing && playing.mood === mood && playing.zone === zone && (timer !== undefined || track)) {
+  const url = trackFor(mood, zone);
+  if (playing && playing.mood === mood && playing.zone === zone && playing.url === url && (timer !== undefined || track)) {
     musicBus.gain.setTargetAtTime(MUSIC_VOL, a.currentTime, 0.3);
     return;
   }
   const fresh = !playing;
-  playing = { mood, zone };
+  playing = { mood, zone, url };
   musicBus.gain.cancelScheduledValues(a.currentTime);
   musicBus.gain.setTargetAtTime(0, a.currentTime, fresh ? 0.01 : 0.22);
   stopScheduler();
   // Start fetching the recording now, so it loads while the old tune fades out.
-  const url = trackFor(mood, zone);
   const loaded = loadTrack(a, url);
   const wanted = () =>
-    !!playing && playing.mood === mood && playing.zone === zone && musicOn && !!ctx && ctx.state === 'running';
+    !!playing && playing.mood === mood && playing.zone === zone && playing.url === url && musicOn && !!ctx && ctx.state === 'running';
   const begin = () => {
     if (!wanted()) return;
     if (!loaded) return playSynth(mood, zone, fresh);
@@ -704,6 +715,7 @@ function playSynth(mood: Mood, zone: number, fresh: boolean): void {
 /** Recordings are about 5 dB hotter than the synth band, so they sit a little lower. */
 const RECORDED_VOL = 0.6;
 const MAP_TRACK = mapTrack;
+const RELAX_TRACK = relaxTrack;
 const LEVEL_TRACKS = [fetchTrack, puddleTrack, rainyTrack, partyTrack];
 
 /** Micah's Winter: the map and the Yard play the holiday track instead. */
@@ -712,8 +724,17 @@ export function setHolidayMusic(on: boolean): void {
   holiday = on;
 }
 
+/** Relax music: one calm track everywhere (map, Yard and levels), even in Micah's Winter. */
+let relax = false;
+export function setRelaxMusic(on: boolean): void {
+  if (relax === on) return;
+  relax = on;
+  if (musicOn && wantMood) startMusic(wantMood);
+}
+
 /** Which recording a mood/zone plays (zones 5-8 replay zones 1-4). Exported for tests. */
 export function trackFor(mood: Mood, zone = 0): string {
+  if (relax) return RELAX_TRACK;
   if (mood === 'map') return holiday ? holidayTrack : MAP_TRACK;
   const z = ((zone % 8) + 8) % 8;
   return LEVEL_TRACKS[z % 4];
@@ -746,7 +767,7 @@ function loadTrack(a: AudioContext, url: string): Promise<AudioBuffer | null> | 
       decoded.delete(url);
       return null;
     });
-  for (const k of [...decoded.keys()]) if (k !== MAP_TRACK && k !== url) decoded.delete(k);
+  for (const k of [...decoded.keys()]) if (k !== MAP_TRACK && k !== url && k !== RAIN_LOOP) decoded.delete(k);
   decoded.set(url, p);
   return p;
 }
@@ -1149,4 +1170,61 @@ function playStep(a: AudioContext, t: Tune, s: Score, i: number, when: number, s
   }
   // A woodblock fill at the end of each half that builds into the next.
   if (lastBar && pos >= 12 && pos !== 15) perc(a, when + loose(6), 'tick', 0.45 + (pos - 12) * 0.2);
+}
+
+// ───────────────────────────── Rain on the window ─────────────────────────────
+// A real recording of rain at a window (CC0, see CREDITS.md), looped softly on its own bus.
+// It belongs to the sound-effects switch, so it stays on when music is off.
+
+const RAIN_LOOP = rainLoop;
+const RAIN_VOL = 0.55;
+let wantRain = false;
+let rain: { src: AudioBufferSourceNode } | null = null;
+let rainAsk = 0;
+
+/** Start or stop the rain. It fades in over a couple of seconds, like a shower rolling in. */
+export function setRain(on: boolean): void {
+  wantRain = on;
+  if (on) startRain();
+  else stopRain();
+}
+
+/** Is rain wanted right now (exported for tests). */
+export function rainWanted(): boolean {
+  return wantRain;
+}
+
+function startRain(): void {
+  const a = ctx;
+  if (!sfxOn || !a || a.state !== 'running' || !ambBus || rain) return;
+  const ask = ++rainAsk;
+  const loaded = loadTrack(a, RAIN_LOOP);
+  if (!loaded) return;
+  void loaded.then((buf) => {
+    if (!buf || ask !== rainAsk || !wantRain || !sfxOn || rain || ctx !== a || !ambBus) return;
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(ambBus);
+    // Start somewhere in the middle so two visits don't sound the same.
+    src.start(a.currentTime + 0.05, Math.random() * buf.duration);
+    rain = { src };
+    ambBus.gain.cancelScheduledValues(a.currentTime);
+    ambBus.gain.setTargetAtTime(RAIN_VOL, a.currentTime, 0.9);
+  });
+}
+
+function stopRain(): void {
+  rainAsk++;
+  const r = rain;
+  rain = null;
+  if (!ctx || !ambBus) return;
+  ambBus.gain.cancelScheduledValues(ctx.currentTime);
+  ambBus.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
+  if (r)
+    try {
+      r.src.stop(ctx.currentTime + 2.5);
+    } catch {
+      /* already stopped */
+    }
 }
