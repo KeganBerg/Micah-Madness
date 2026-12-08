@@ -1756,3 +1756,26 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 }
 .ym-pose.tucked { animation: ym-tucked 3.2s ease-in-out infinite; }
 @keyframes ym-tucked { 0%, 100% { transform: translateY(6px) scale(1, .92); } 50% { transform: translateY(6px) scale(1.01, .94); } }
+/* Buttercup's garden on the map: tap and she hops out from behind her hutch, boops noses with Micah,
+   a carrot pops up for her, then she hops home. The prop's own hold animation sets how long it lasts. */
+.zone-layer :is(.bg-bun, .bg-hop, .bg-carrot, .bg-mhead) { transform-box: view-box; }
+.poke-garden { animation: bg-hold 2.9s linear; }
+.poke-garden .bg-hop { animation: bg-hop 2.9s ease-in-out; }
+.poke-garden .bg-carrot { animation: bg-carrot 2.9s ease-out; }
+.poke-garden .bg-mhead { animation: bg-mhead 2.9s ease-in-out; }
+.live .bg-bun { animation: bg-peek 7s ease-in-out infinite; }
+.poke-garden .bg-bun { animation: none; }
+@keyframes bg-hold { from, to { opacity: 1; } }
+@keyframes bg-hop {
+  0% { transform: translate(0, 0); }
+  9% { transform: translate(9px, -9px); } 17% { transform: translate(18px, 0); }
+  26% { transform: translate(28px, -9px); } 34% { transform: translate(38px, 0); }
+  40% { transform: translate(43px, 0); } 46% { transform: translate(41px, 0); } 52% { transform: translate(43px, 0); }
+  58% { transform: translate(43px, -13px); } 64% { transform: translate(43px, 0); }
+  72% { transform: translate(43px, 0); }
+  80% { transform: translate(28px, -8px); } 88% { transform: translate(14px, 0); }
+  94% { transform: translate(6px, -5px); } 100% { transform: translate(0, 0); }
+}
+@keyframes bg-carrot { 0%, 42% { transform: translate(0, 0); } 52% { transform: translate(0, -9px); } 80% { transform: translate(0, -9px); } 92%, 100% { transform: translate(0, 0); } }
+@keyframes bg-mhead { 0%, 32% { transform: translate(0, 0); } 40%, 54% { transform: translate(-2px, 2px); } 62%, 100% { transform: translate(0, 0); } }
+@keyframes bg-peek { 0%, 74%, 100% { transform: translate(0, 0); } 80%, 92% { transform: translate(8px, 0); } }

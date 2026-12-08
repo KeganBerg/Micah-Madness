@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sceneryHTML } from './scenery';
+import { bunnyGarden, sceneryHTML } from './scenery';
 import { ZONES, LEVELS } from './levels';
 import { BADGES } from './badges';
 import { AREAS, yardScene } from './yard';
@@ -17,13 +17,16 @@ describe('Buttercup the bunny', () => {
     for (const a of AREAS) expect(yardScene([], 'm.png', { area: a.id, time: 'day', ate: [] })).toContain('aria-label="Buttercup the bunny"');
   });
 
-  for (const w of [320, 390, 430]) {
-    it(`shows up on the map in the Backyard (width ${w})`, () => {
+  for (const w of [320, 360, 390, 430]) {
+    it(`has her garden in the Backyard and Home Sweet Home, and sits in Cherry Blossom Park (width ${w})`, () => {
       const nodes = LEVELS.map((_, i) => { const p = nodePos(i); return { x: (p.x * w) / 360, y: p.y }; });
       const html = sceneryHTML({ width: w, height, bands, banners: [], nodes });
       const layers = html.split('<svg class="zone-layer"').slice(1);
-      const withBunny = layers.filter((l) => l.includes('Grace’s favourite bunny')).map((l) => Number(l.match(/data-zone="(\d+)"/)![1]));
-      expect(withBunny).toContain(0);
+      const zonesWith = (s: string) => layers.filter((l) => l.includes(s)).map((l) => Number(l.match(/data-zone="(\d+)"/)![1])).sort((a, b) => a - b);
+      const home = ZONES.findIndex((z) => z.name === 'Home Sweet Home');
+      const park = ZONES.findIndex((z) => z.name === 'Cherry Blossom Park');
+      expect(zonesWith('data-poke="garden"')).toEqual([0, home]);
+      expect(zonesWith('Grace’s favourite bunny')).toContain(park);
     });
   }
 
@@ -33,6 +36,6 @@ describe('Buttercup the bunny', () => {
   });
 
   it('keeps her lines short and sweet', () => {
-    for (const l of [...BUTTERCUP_LINES, ...BUTTERCUP_YARD]) expect(l.split(' ').length).toBeLessThanOrEqual(8);
+    for (const l of [...BUTTERCUP_LINES, ...BUTTERCUP_YARD, ...bunnyGarden().say!]) expect(l.split(' ').length).toBeLessThanOrEqual(8);
   });
 });
