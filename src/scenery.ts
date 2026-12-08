@@ -719,6 +719,70 @@ const buttercup = (): Prop => ({
   svg: `${shadow(18, 0.16)}<g transform="translate(-3 0) scale(.8)">${BUTTERCUP}</g>`,
 });
 
+/** Little Micah for Buttercup's garden: Grace's bunny comes out to see her. Side-on, facing left. */
+const gardenMicah = `<g class="bg-micah" transform="translate(40 0)">
+    ${shadow(12, 0.16)}
+    <g class="wag" style="transform-origin:0 100%"><path d="M11 -12 Q16 -17 15 -24" stroke="#232326" stroke-width="3.4" fill="none" stroke-linecap="round"/></g>
+    <path d="M10 0 C12 -10 8 -18 0 -19 C-6 -19 -9 -13 -9 -6 L-9 0 Z" fill="#232326"/>
+    <rect x="-8" y="-8" width="3.4" height="8" rx="1.6" fill="#2d2d31"/><rect x="-3" y="-7" width="3.4" height="7" rx="1.6" fill="#232326"/>
+    <ellipse cx="5" cy="-2" rx="6" ry="2.6" fill="#232326"/>
+    <g class="bg-mhead">
+      <circle cx="-5" cy="-23" r="7.4" fill="#232326"/>
+      <ellipse cx="-12" cy="-20.6" rx="5" ry="3.6" fill="#7f7d82"/>
+      <circle cx="-16.2" cy="-21.4" r="1.7" fill="#0d0d0f"/>
+      <circle cx="-8.6" cy="-25.4" r="1.3" fill="#e9e4dc"/><circle cx="-8.9" cy="-25.7" r=".5" fill="#0d0d0f"/>
+      <path d="M-6.6 -28.6 q-1.6 -1 -3.4 -.4" stroke="#6b696e" stroke-width=".9" fill="none" stroke-linecap="round"/>
+      <path d="M-1 -27 C2 -29 4 -26 3 -21 C2 -18 -1 -18 -1.6 -21 Z" fill="#141416"/>
+      <path d="M-13 -18.2 q2 1.6 4 .2" stroke="#e8352f" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="M-10 -15.6 Q-4 -13 1 -15.6" stroke="#e8352f" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>`;
+
+/** A carrot top in the soil: orange shoulder and a spray of green fronds. */
+const carrotTop = (x: number, y: number, cls = '') => `<g class="${cls}" transform="translate(${x} ${y})">
+    <path d="M-3 0 Q-3 -3 0 -3 Q3 -3 3 0 L1 7 Q0 9 -1 7 Z" fill="#f08a2a" stroke="#c4621a" stroke-width=".8"/>
+    <path d="M0 -3 Q-4 -9 -6 -10 M0 -3 Q0 -10 -1 -12 M0 -3 Q3 -9 5 -10" stroke="#4f9a3f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  </g>`;
+
+/**
+ * Buttercup's Garden: her hutch, a signpost with its name, a carrot patch and Micah waiting by it. Tap and Buttercup hops
+ * out from behind the hutch, boops noses with Micah, a carrot pops up for her, then she hops home.
+ */
+export const bunnyGarden = (): Prop => ({
+  r: 54, poke: 'garden', fx: 'heart', sfx: 'boing',
+  say: ['Buttercup hopped out to say hi!', 'Nose boop!', 'A carrot for Buttercup.', 'Buttercup did a binky!', 'Micah is so gentle with her.'],
+  svg: `${shadow(50, 0.14)}${hit(46, -22)}
+    <g transform="translate(2 -12) rotate(-3)">
+      <rect x="-1.4" y="-26" width="2.8" height="26" fill="#6b4529"/>
+      <path d="M-27 -42 H27 L28 -29 H-28 Z" fill="#fbf4e6" stroke="#7a5233" stroke-width="1.3" stroke-linejoin="round"/>
+      <text x="0" y="-32.4" text-anchor="middle" font-size="7.6" font-weight="900" fill="#a3201c" font-family="'Lilita One', sans-serif" textLength="50" lengthAdjust="spacingAndGlyphs">BUTTERCUP&#8217;S GARDEN</text>
+    </g>
+    <g transform="translate(-6 -9)">
+      <rect x="-22" y="-8" width="46" height="10" rx="3" fill="#7a5233"/>
+      <rect x="-20" y="-7" width="42" height="7" rx="2.4" fill="#5b3d26"/>
+      <path d="M-16 -4 h4 M-4 -2 h3 M8 -5 h4" stroke="#47301e" stroke-width="1.2" stroke-linecap="round"/>
+      ${carrotTop(-13, -4)}${carrotTop(-3, -5)}${carrotTop(17, -4)}
+      <g class="sway" style="animation-delay:-1.3s">${carrotTop(-8, -2)}${carrotTop(12, -2)}</g>
+      ${carrotTop(5, -3, 'bg-carrot')}
+      <path d="M-24 2 H26" stroke="#9b7550" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g class="bg-clover" transform="translate(-24 1)">
+      <circle cx="-2" cy="-2" r="2.2" fill="#5fae4f"/><circle cx="2" cy="-2" r="2.2" fill="#5fae4f"/><circle cx="0" cy="-5" r="2.2" fill="#6cbf5a"/>
+      <circle cx="9" cy="-1" r="1.8" fill="#5fae4f"/><circle cx="12" cy="-1" r="1.8" fill="#6cbf5a"/><circle cx="10.5" cy="-3.6" r="1.8" fill="#5fae4f"/>
+    </g>
+    <g transform="translate(-36 -0.5)"><g class="bg-bun"><g class="bg-hop"><g transform="scale(.6)">${BUTTERCUP}</g></g></g></g>
+    <g transform="translate(-38 0)">
+      <rect x="-17" y="-29" width="34" height="29" rx="2" fill="#c98f52" stroke="#7a5233" stroke-width="1.6"/>
+      <path d="M-17 -19 H17 M-17 -9 H17" stroke="#a8743f" stroke-width="1" opacity=".8"/>
+      <path d="M-21 -27 L0 -44 L21 -27 Z" fill="#e8352f" stroke="#a3201c" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M2 0 V-13 A6.5 6.5 0 0 1 15 -13 V0 Z" fill="#3b2a1c"/>
+      <path d="M-13 -24 h11 v8 h-11 Z" fill="#cfe6f5" stroke="#fff" stroke-width="1.4"/><path d="M-7.5 -24 v8 M-13 -20 h11" stroke="#fff" stroke-width=".8"/>
+      <path d="M0 -31.4 L-3 -34.4 A1.8 1.8 0 0 1 0 -36.6 A1.8 1.8 0 0 1 3 -34.4 Z" fill="#fbf4e6"/>
+      <path d="M-9 -8 v8 M-5 -8 v8" stroke="#7a5233" stroke-width="1.2" opacity=".5"/>
+    </g>
+    ${gardenMicah}`,
+});
+
 // ── Neighbourhood Walk: the streets on Micah's daily walk ──
 const yoshi = (): Prop => ({
   r: 20, poke: 'hop', fx: 'heart', sfx: 'boing', say: YOSHI_LINES,
@@ -1596,9 +1660,9 @@ export const THEMES: Theme[] = [
     ground: '#7db86a', dark: '#6eab5c', light: '#8dc679', path: '#dcbf8e', edge: '#b8925a', dots: '#5f9c4f',
     texture: mix(tuft('#5f9c4f'), tuft('#6aa95a'), dot('#ffffff', 1.1)),
     props: (r) => [
-      [() => doghouse(), 1], [() => fence(), 3], [() => flowers(r, PETALS), 4], [() => hole(), 2], [() => hose(), 1],
+      [() => bunnyGarden(), 1], [() => doghouse(), 1], [() => fence(), 3], [() => flowers(r, PETALS), 4], [() => hole(), 2], [() => hose(), 1],
       [() => tree('#5fae4f', '#4a9440'), 2], [() => bush('#5fae4f', '#4a9440', '#e8352f'), 3], [() => bone(), 2],
-      [() => ball(), 2], [() => butterfly(pick(r, ['#ffc12e', '#fff', '#ff8fb1'])), 3], [() => bird('#c9733a'), 2], [() => buttercup(), 1],
+      [() => ball(), 2], [() => butterfly(pick(r, ['#ffc12e', '#fff', '#ff8fb1'])), 3], [() => bird('#c9733a'), 2],
     ],
   },
   // 2 · Dog Park: shady trees, benches, lamp posts, a duck pond and plenty of new friends.
@@ -2058,8 +2122,8 @@ export const THEMES: Theme[] = [
     ground: '#7db86a', dark: '#72ab60', light: '#88c474', path: '#dcbf8e', edge: '#a7845a', dots: '#ffc12e',
     texture: mix(tuft('#5f9c4f'), dot('#ffc12e', 1.2), tuft('#6aa85a')),
     props: (r) => [
-      [() => noahsArk(), 1], [() => doghouse(), 1], [() => foodBowl(), 1], [() => welcomeMat(), 1], [() => tree('#5fae4f', '#4a9440'), 4], [() => fence(), 2],
-      [() => flowers(r, PETALS), 3], [() => ball(), 2], [() => bone(), 2], [() => butterfly('#ffc12e'), 2], [() => buttercup(), 1],
+      [() => noahsArk(), 1], [() => bunnyGarden(), 1], [() => doghouse(), 1], [() => foodBowl(), 1], [() => welcomeMat(), 1], [() => tree('#5fae4f', '#4a9440'), 4], [() => fence(), 2],
+      [() => flowers(r, PETALS), 3], [() => ball(), 2], [() => bone(), 2], [() => butterfly('#ffc12e'), 2],
     ],
   },
 ];
