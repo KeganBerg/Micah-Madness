@@ -835,7 +835,7 @@ function showYard(): void {
       ? '<b>Happy New Year!</b> Fireworks tonight.'
       : area.id === 'living'
       ? 'Stay cozy. Tap the window for rain.'
-      : 'Tap anything to play. Catch falling things before Micah eats them.';
+      : 'Tap to play. Catch snacks before Micah does!';
   const now = new Date();
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
   const frame = photoFrame ?? defaultFrame(now);
@@ -1024,7 +1024,7 @@ function showYard(): void {
       toast(prize.kind === 'booster' ? prizeText(prize) : `${icon('biscuit', 'biscuit-icon')} ${prizeText(prize)}`);
       if (tags.length) window.setTimeout(() => celebrate(tags), 1400);
       const hintEl = screen.querySelector('.yard-hint');
-      if (hintEl) hintEl.textContent = 'Tap anything to play. Catch falling things before Micah eats them.';
+      if (hintEl) hintEl.textContent = 'Tap to play. Catch snacks before Micah does!';
       const [nx, ny] = digSpot(save.dig);
       const mound = sceneEl.querySelector<SVGGElement>('.dig-mound');
       if (mound) {
@@ -1048,7 +1048,7 @@ function showYard(): void {
       toast(prize.kind === 'booster' ? adventText(prize) : `${icon('biscuit', 'biscuit-icon')} ${adventText(prize)}`);
       if (prize.kind === 'outfit') window.setTimeout(() => toast('It’s in Micah’s Closet.'), 2600);
       const hintEl = screen.querySelector('.yard-hint');
-      if (hintEl) hintEl.innerHTML = digState(save) === 'ready' ? '<b>Micah buried something!</b> Tap the mound.' : 'Tap anything to play. Catch falling things before Micah eats them.';
+      if (hintEl) hintEl.innerHTML = digState(save) === 'ready' ? '<b>Micah buried something!</b> Tap the mound.' : 'Tap to play. Catch snacks before Micah does!';
     },
     onRain: (on) => {
       rainPick = on;
@@ -1296,7 +1296,7 @@ function showDaily(): void {
       <div><p class="eyebrow">Every day</p><h2>Daily treat</h2></div>
       <button class="close" aria-label="Close">${UI.close}</button>
     </div>
-    <p class="body">Claim a treat once a day. Come back on consecutive days for bigger rewards. Missing a day starts you back at day 1.</p>
+    <p class="body">One treat a day. Bigger each day in a row.</p>
     <ol class="daily-grid">
       ${DAILY_REWARDS.map((r, i) => {
         const n = i + 1;
@@ -2079,8 +2079,8 @@ function showWinterHello(key: string): void {
     <div class="winter-hello">
       <div class="winter-hello-gift"><img src="${costumeUrl(WINTER_GIFT)}" alt="Micah in a red bobble hat and scarf"><span><b>Holiday Knits</b><small>${gifted ? 'A gift for Micah. It’s in her Closet.' : 'Already in Micah’s Closet'}</small></span></div>
       <p class="body">${open
-        ? `${WINTER_COUNT} snowy levels are open until 6 January. Each one pays <b>${WINTER_BISCUITS} biscuits</b>, and there are Reindeer Antlers and a Santa Hat to win.`
-        : `${WINTER_COUNT} snowy levels open once you’ve cleared ${WINTER_UNLOCK} levels. ${toGo === 1 ? 'Just 1 more to go!' : `${toGo} more to go!`} They’re here until 6 January.`}</p>
+        ? `${WINTER_COUNT} snowy levels until 6 January. <b>${WINTER_BISCUITS} biscuits</b> each, plus outfits to win.`
+        : `${WINTER_COUNT} snowy levels open after level ${WINTER_UNLOCK}. ${toGo === 1 ? 'Just 1 more to go!' : `${toGo} more to go!`}`}</p>
     </div>
     <div class="actions">
       ${wearing ? '' : '<button class="btn" data-act="wear">Put the knits on Micah</button>'}

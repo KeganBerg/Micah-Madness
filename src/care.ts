@@ -18,7 +18,7 @@ export interface CareMoment {
 export const CARE: CareMoment[] = [
   { id: 'water', name: 'Fill water bowl', first: 'Fresh water!', again: ['Slurp.', 'Still thirsty.', 'Splashy chin.'] },
   { id: 'brush', name: 'Brush Micah', first: 'So shiny!', again: ['Extra fluffy.', 'She leans in.', 'More, please.'] },
-  { id: 'tuck', name: 'Tuck Micah in', first: 'Night night, Micah.', again: ['Sweet dreams.', 'Snug as a bug.', 'One more tuck.'] },
+  { id: 'tuck', name: 'Tuck Micah in', first: 'Night night.', again: ['Sweet dreams.', 'Snug as a bug.', 'One more tuck.'] },
 ];
 
 /** Biscuits for each care moment, once a day. */

@@ -1768,7 +1768,7 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 }
 .care-btn svg { width: 24px; height: 24px; }
 .care-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0f2a3d55; }
-.care-btn.shut { opacity: .55; }
+.care-btn.shut svg { opacity: .45; } /* dim the icon only, so the sky never shows through the button */
 .care-btn.done::after {
   content: ''; position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%;
   border: 2px solid #fffdf6;
