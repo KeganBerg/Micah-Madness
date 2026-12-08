@@ -1722,3 +1722,37 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 .wrap-gifts .winter-hello-gift.missed img { filter: grayscale(1); opacity: .5; animation: none; }
 .wrap-biscuit { width: 72px; height: 56px; display: grid; place-items: center; flex: none; }
 .wrap-biscuit svg { width: 44px; height: 44px; }
+
+/* ── Care moments: water, brush, tuck-in (care.ts) ── */
+.care-tray { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; gap: 6px; }
+.care-btn {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: #fffdf6; box-shadow: 0 3px 0 #0f2a3d55; border: 2px solid #0f2a3d;
+}
+.care-btn svg { width: 24px; height: 24px; }
+.care-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0f2a3d55; }
+.care-btn.shut { opacity: .55; }
+.care-btn.done::after {
+  content: ''; position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid #fffdf6;
+  background: #e0302a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 10 C2 7 1 5.4 1 4 a2.4 2.4 0 0 1 5 -.8 a2.4 2.4 0 0 1 5 .8 C11 5.4 10 7 6 10 Z' fill='%23fff'/%3E%3C/svg%3E") center / 9px no-repeat;
+}
+.care-prop { transition: opacity .5s ease; }
+.care-prop.going { opacity: 0; }
+.care-bowl .care-water { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(.2); opacity: .3; transition: transform 1s ease-out, opacity 1s; }
+.care-bowl.fill .care-water { transform: scale(1); opacity: 1; }
+.care-bowl .care-drops { opacity: 0; }
+.care-bowl.fill .care-drops { animation: care-drip .9s ease-in 1; }
+@keyframes care-drip { 0% { opacity: 1; transform: translateY(-10px); } 100% { opacity: 0; transform: translateY(8px); } }
+.care-brush { transform: translate(18px, -36px); }
+.care-brushing { animation: care-brush .45s ease-in-out infinite alternate; }
+@keyframes care-brush { from { transform: translate(-12px, -4px) rotate(-8deg); } to { transform: translate(12px, 2px) rotate(6deg); } }
+.care-tuft { fill: #8d8f93; pointer-events: none; animation: care-tuft 1.8s ease-out forwards; opacity: 0; }
+@keyframes care-tuft { 0% { opacity: .9; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), -26px); } }
+.care-blanket { animation: care-tuck .6s ease-out; }
+@keyframes care-tuck { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ym-pose.tucked, .care-brushing, .care-tuft, .care-blanket, .care-bowl.fill .care-drops { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+}
+.ym-pose.tucked { animation: ym-tucked 3.2s ease-in-out infinite; }
+@keyframes ym-tucked { 0%, 100% { transform: translateY(6px) scale(1, .92); } 50% { transform: translateY(6px) scale(1.01, .94); } }
