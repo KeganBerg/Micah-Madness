@@ -72,8 +72,8 @@ export const BOOSTERS: Record<BoosterId, { name: string; short?: string; desc: s
   treat: { name: 'Treat', desc: 'Micah eats any one piece.', price: 30, when: 'in-level' },
   squirrel: { name: 'Squirrel!', desc: 'Shuffles every piece on the board.', price: 20, when: 'in-level' },
   leash: { name: 'Long Leash', short: 'Leash', desc: 'Adds 5 moves to this level.', price: 50, when: 'in-level' },
-  dust: { name: 'Magic Dust', short: 'Dust', desc: 'Tap a piece and every piece like it changes into the kind you need.', price: 45, when: 'in-level' },
-  bed: { name: 'Orthopedic Bed', short: 'Bed', desc: 'Memory foam remembers the board. Undoes your last move and gives it back.', price: 35, when: 'in-level' },
+  dust: { name: 'Magic Dust', short: 'Dust', desc: 'Tap a piece: all like it change to what you need.', price: 45, when: 'in-level' },
+  bed: { name: 'Orthopedic Bed', short: 'Bed', desc: 'Undoes your last move.', price: 35, when: 'in-level' },
   zoomies: { name: 'Zoomies Start', desc: 'Starts the level with 2 Zoomies pieces.', price: 40, when: 'pre-level' },
   micah: { name: 'Micah Start', desc: 'Starts the level with a Micah piece.', price: 60, when: 'pre-level' },
 };

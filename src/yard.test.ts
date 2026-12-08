@@ -139,6 +139,6 @@ describe('moving things around the yard', () => {
 
   it('moves the porch lamp glow with the lamp', () => {
     const html = yardScene(['lamp'], 'm.png', { area: 'porch', time: 'night', ate: [], layout: { lamp: [200, 100] } });
-    expect(html).toContain('class="lamp-glow" cx="232.0" cy="119.8"');
+    expect(html).toContain('class="porch-glow" cx="232.0" cy="119.8"');
   });
 });

@@ -2226,9 +2226,10 @@ function trailDetail(s: SceneInput, line: Pt[]): string {
     const c = at(p, fx, fy, k % 2 ? 4.2 : -4.2, 0);
     add(z, 'stones', circ(c.x, c.y, 4.4));
   });
-  along(4, 0, (p, fx, fy, k) => {
+  along(4, 0, (p, fx, fy) => {
     const z = zoneAt(p.y); if (surfaceOf(z) !== 'rug') return;
-    for (const side of [-8.5, 8.5]) { const q = at(p, fx, fy, side, 0); add(z, `rug${side}`, `${k ? 'L' : 'M'}${f(q.x)} ${f(q.y)}`); }
+    // Each rug zone starts its own line with a moveto.
+    for (const side of [-8.5, 8.5]) { const q = at(p, fx, fy, side, 0); add(z, `rug${side}`, `${marks.has(`${z}|rug${side}`) ? 'L' : 'M'}${f(q.x)} ${f(q.y)}`); }
   });
   // Edges: a stone or a tuft of grass every so often, on alternating sides, in each area's own colours.
   const r = rng(7331 + Math.round(s.width));

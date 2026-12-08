@@ -106,7 +106,7 @@ const POSTBOX = `
 export const BOSSES: Record<BossId, BossInfo> = {
   raccoon: {
     name: 'Rocky the raccoon',
-    hello: 'Rocky the raccoon is guarding the way. Match right beside him to chase him off!',
+    hello: 'Rocky’s in the way! Match beside him.',
     throws: ['Rocky threw a sock!', 'Rocky is cleaning out Noah’s Ark again.', 'More junk from Rocky!'],
     bye: 'Rocky ran back to Noah’s Ark!',
     attack: { kind: 'junk', items: [0, 1, 3, 4, 5, 6] },
@@ -114,7 +114,7 @@ export const BOSSES: Record<BossId, BossInfo> = {
   },
   squirrel: {
     name: 'the fence squirrel',
-    hello: 'SQUIRREL! It’s sitting right on the board. Match beside it to chase it off!',
+    hello: 'SQUIRREL! Match beside it.',
     throws: ['The squirrel threw a pinecone!', 'Pinecone incoming!', 'The squirrel is laughing at Micah.'],
     bye: 'The squirrel ran up a tree. Micah wins!',
     attack: { kind: 'junk', items: [2] },
@@ -122,7 +122,7 @@ export const BOSSES: Record<BossId, BossInfo> = {
   },
   tub: {
     name: 'the bathtub',
-    hello: 'Uh oh. Bath time. Match beside the tub to chase it off!',
+    hello: 'Uh oh, bath time! Match beside the tub.',
     throws: ['The tub blew a bubble!', 'Suds everywhere!', 'Not the bath! Anything but the bath!'],
     bye: 'No bath today! Micah stays muddy.',
     attack: { kind: 'bubble' },
@@ -130,7 +130,7 @@ export const BOSSES: Record<BossId, BossInfo> = {
   },
   postbox: {
     name: 'the mailbox',
-    hello: 'The mailbox is here. Micah has some barking to do! Match beside it to chase it off.',
+    hello: 'The mailbox! Match beside it to bark.',
     throws: ['The mailbox spat out a parcel!', 'You’ve got mail!', 'Another parcel. Micah barks at it.'],
     bye: 'The mailbox gave up. Micah barked it away!',
     attack: { kind: 'box' },

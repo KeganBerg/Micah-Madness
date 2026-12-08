@@ -1183,10 +1183,14 @@ let rain: { src: AudioBufferSourceNode } | null = null;
 let rainAsk = 0;
 
 /** Start or stop the rain. It fades in over a couple of seconds, like a shower rolling in. */
+let rainOff = 0;
 export function setRain(on: boolean): void {
   wantRain = on;
+  clearTimeout(rainOff);
   if (on) startRain();
-  else stopRain();
+  // Wait a beat before stopping: the Yard redraws itself (after a tap, a purchase) by leaving and coming
+  // straight back, and the rain should carry on through that instead of dipping and restarting.
+  else rainOff = setTimeout(() => !wantRain && stopRain(), 50) as unknown as number;
 }
 
 /** Is rain wanted right now (exported for tests). */

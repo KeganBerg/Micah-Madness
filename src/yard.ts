@@ -870,9 +870,11 @@ const fireflies = (n: number) =>
     return `<g class="firefly" style="animation-delay:${(i * 0.37) % 3}s"><circle cx="${x}" cy="${y}" r="4" fill="#ffe27a" opacity=".35"/><circle cx="${x}" cy="${y}" r="1.6" fill="#fff6c4"/></g>`;
   }).join('')}</g>`;
 
-/** The porch lamp's pool of light at night, wherever the lamp stands. */
+/** The porch lamp's soft pool of light at night, wherever the lamp stands (its own class: the map's
+ * .lamp-glow twinkle would pulse it to a solid yellow disc). */
 const lampGlow = (d: Decor) =>
-  `<circle class="lamp-glow" cx="${(d.x + d.w * 0.5).toFixed(1)}" cy="${(d.y + d.w * 0.31).toFixed(1)}" r="44" fill="#ffe27a" opacity=".22" pointer-events="none"/>`;
+  `<radialGradient id="porch-pool"><stop offset="0" stop-color="#ffe27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffd36a" stop-opacity=".22"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient>` +
+  `<circle class="porch-glow" cx="${(d.x + d.w * 0.5).toFixed(1)}" cy="${(d.y + d.w * 0.31).toFixed(1)}" r="48" fill="url(#porch-pool)" pointer-events="none"/>`;
 
 export const GROUND: Record<YardArea, { x0: number; x1: number; y0: number; y1: number }> = {
   back: { x0: 24, x1: 336, y0: 100, y1: 292 },
