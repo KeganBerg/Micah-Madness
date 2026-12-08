@@ -383,6 +383,15 @@ const effects = {
     [0, 80, 160, 240].forEach((ms, i) => later(ms, () => tone(1400 + i * 120, 0.05, 'square', 0.05, 1800)));
     later(120, () => noise(0.35, 0.08, 'bandpass', 600, 2400));
   },
+  /** Buttercup hops across a row: soft springy boings. */
+  hop() {
+    [0, 110, 220, 330].forEach((ms, i) => later(ms, () => tone(520 + i * 70, 0.09, 'sine', 0.07, 900 + i * 70)));
+  },
+  /** Yoshi's dust bath: a soft sandy puff. */
+  dust() {
+    noise(0.45, 0.09, 'lowpass', 1800, 300);
+    later(160, () => noise(0.3, 0.06, 'lowpass', 1400, 260));
+  },
   /** The owl over Noah's Ark garage: a soft "hoo-hoo". */
   hoot() {
     tone(440, 0.22, 'sine', 0.08, 392);

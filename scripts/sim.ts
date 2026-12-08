@@ -1,6 +1,7 @@
 // Level-balance bot used by scripts/sim.test.ts. Pure logic, no DOM.
 import { boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCount, type Level, type Power } from '../src/levels';
 import { JUNK_ITEMS } from '../src/ark';
+import { CHARGE, HELPS_PER_LEVEL, addCharge, helperCells, helperTurn, helpersOpen } from '../src/helpers';
 import { BOSSES } from '../src/bosses';
 import { bossDamage, isBossCell, isFixed, newBox, placeBoss, placeHoles, removeBoss, findMerge, mergePieces, tierOf, MAX_TIER, JUNK_KIND, burrsHit, hitBoxes, isBox, placeBoxes, applyClear, applyGravity, isJunk, junkAtBottom, junkIn, placeJunk, throwJunk, cloneGrid, comboClears, computeClear, createGrid, hasMove, isLegalSwap, key, popBubbles, shuffle, spreadLeaf, swap, unkey, type Grid, type Pos } from '../src/board';
 
@@ -8,7 +9,8 @@ export interface Outcome { won: boolean; movesLeft: number; score: number; left:
 
 const powerOf = (sp: string): Power | null => (sp === 'bark' ? 'bark' : sp === 'micah' ? 'micah' : sp === 'zoomRow' || sp === 'zoomCol' ? 'zoomies' : null);
 
-export function play(lv: Level, smart = true): Outcome {
+/** `helpers`: the bot also calls Buttercup and Yoshi in whenever their heart is full (src/helpers.ts). */
+export function play(lv: Level, smart = true, helpers = false): Outcome {
   const grid: Grid = createGrid(8, 8, Math.random, lv.kinds);
   placeHoles(grid, lv.shape);
   if (lv.boss) placeBoss(grid, lv.boss.at);
@@ -36,8 +38,9 @@ export function play(lv: Level, smart = true): Outcome {
   let score = 0;
   const done = () => lv.goals.every((g, i) => (g.type === 'score' ? score >= g.target : rem[i] <= 0));
 
-  const cascade = (pref: Pos[], forced: number[]) => {
+  const cascade = (pref: Pos[], forced: number[]): number => {
     let chain = 1;
+    let clearedAll = 0;
     for (;;) {
       const res = computeClear(grid, pref, forced);
       if (res.cleared.size === 0) {
@@ -49,6 +52,7 @@ export function play(lv: Level, smart = true): Outcome {
         fall();
         continue;
       }
+      clearedAll += res.cleared.size;
       let beaten = false;
       if (bossGoal >= 0 && rem[bossGoal] > 0) {
         rem[bossGoal] -= bossDamage(grid, res.cleared, res.fired);
@@ -77,6 +81,7 @@ export function play(lv: Level, smart = true): Outcome {
       fall();
       chain++; pref = []; forced = [];
     }
+    return clearedAll;
   };
 
   // Value of a move's first clear, the way a player reads the board.
@@ -86,9 +91,13 @@ export function play(lv: Level, smart = true): Outcome {
     swap(g2, a, b);
     const res = computeClear(g2, [b, a], forced);
     if (!smart) swap(g2, a, b);
+    return rate(g2, res) + (smart ? (a[0] + b[0]) * 0.1 : 0); // low moves shake loose more cascades
+  };
+  // How much a clear is worth toward this level's goals.
+  const rate = (g2: Grid, res: ReturnType<typeof computeClear>): number => {
     const scoreLeft = lv.goals.some((g) => g.type === 'score' && score < g.target);
     let v = res.cleared.size * (scoreLeft ? 1.5 : 1) + res.created.length * 3 + Math.random();
-    if (smart) v += res.fired.length * 2 + (a[0] + b[0]) * 0.1; // low moves shake loose more cascades
+    if (smart) v += res.fired.length * 2;
     for (const k of res.cleared) {
       const [rr, cc] = unkey(k);
       if (lv.goals.some((g, i) => g.type === 'mud' && rem[i] > 0) && mud[rr][cc]) v += smart ? 5 + mud[rr][cc] : 3;
@@ -120,6 +129,10 @@ export function play(lv: Level, smart = true): Outcome {
     return v;
   };
 
+  const open = helpers ? helpersOpen(lv.id > 1000 ? 999 : lv.id) : [];
+  let charge = 0;
+  let uses = 0;
+  const turn = Math.floor(Math.random() * 2);
   let moves = lv.moves;
   while (moves > 0 && !done()) {
     let best: [Pos, Pos] | null = null; let bestV = -1;
@@ -152,7 +165,7 @@ export function play(lv: Level, smart = true): Outcome {
     picked = false;
     const merging = !!merge && mergeV >= bestV;
     if (merging) {
-      const [a, b]: [Pos, Pos] = merge;
+      const [a, b]: [Pos, Pos] = merge!;
       const kind = grid[b[0]][b[1]]!.kind;
       const made = mergePieces(grid, a, b);
       const tier = tierOf(made);
@@ -162,12 +175,25 @@ export function play(lv: Level, smart = true): Outcome {
         else if (g.type === 'merge' && g.kind === kind && g.tier === tier) rem[i]--;
       });
       fall();
-      cascade([], []);
+      charge = addCharge(charge, cascade([], []));
     } else {
       const [a, b] = best!;
       const forced = comboClears(grid, a, b) ?? [];
       swap(grid, a, b);
-      cascade([b, a], forced);
+      charge = addCharge(charge, cascade([b, a], forced));
+    }
+    // A full heart: the friend whose turn it is helps where it counts most (a free action, like in main.ts).
+    const friend = helperTurn(turn, open);
+    if (friend && uses < HELPS_PER_LEVEL && charge >= CHARGE && !done()) {
+      let aim: number[] = []; let aimV = -1;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < (friend === 'buttercup' ? 1 : 8); c++) {
+        const cells = helperCells(friend, grid, r, c);
+        const g2 = cloneGrid(grid);
+        const v = rate(g2, computeClear(g2, [], cells));
+        if (v > aimV) { aimV = v; aim = cells; }
+      }
+      charge = 0; uses++;
+      cascade([], aim);
     }
     // A merge never makes leaves or burrs spread (main.ts).
     if (merging) raked = picked = true;
@@ -207,8 +233,8 @@ export function play(lv: Level, smart = true): Outcome {
   return { won, movesLeft, score, left };
 }
 
-export function summarize(lv: Level, n: number, smart = true) {
-  const runs = Array.from({ length: n }, () => play(lv, smart));
+export function summarize(lv: Level, n: number, smart = true, helpers = false) {
+  const runs = Array.from({ length: n }, () => play(lv, smart, helpers));
   const wins = runs.filter((o) => o.won);
   const pct = (x: number) => Math.round((x / n) * 100);
   const scores = wins.map((o) => o.score).sort((a, b) => a - b);
