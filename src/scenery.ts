@@ -729,13 +729,18 @@ const carrotTop = (x: number, y: number, cls = '') => `<g class="${cls}" transfo
   </g>`;
 
 /**
- * Buttercup's garden: her hutch, a carrot patch and Micah waiting by it. Tap and Buttercup hops
+ * Buttercup's Garden: her hutch, a signpost with its name, a carrot patch and Micah waiting by it. Tap and Buttercup hops
  * out from behind the hutch, boops noses with Micah, a carrot pops up for her, then she hops home.
  */
 export const bunnyGarden = (): Prop => ({
   r: 54, poke: 'garden', fx: 'heart', sfx: 'boing',
   say: ['Buttercup hopped out to say hi!', 'Nose boop!', 'A carrot for Buttercup.', 'Buttercup did a binky!', 'Micah is so gentle with her.'],
   svg: `${shadow(50, 0.14)}${hit(46, -22)}
+    <g transform="translate(2 -12) rotate(-3)">
+      <rect x="-1.4" y="-26" width="2.8" height="26" fill="#6b4529"/>
+      <path d="M-27 -42 H27 L28 -29 H-28 Z" fill="#fbf4e6" stroke="#7a5233" stroke-width="1.3" stroke-linejoin="round"/>
+      <text x="0" y="-32.4" text-anchor="middle" font-size="7.6" font-weight="900" fill="#a3201c" font-family="'Lilita One', sans-serif" textLength="50" lengthAdjust="spacingAndGlyphs">BUTTERCUP&#8217;S GARDEN</text>
+    </g>
     <g transform="translate(-6 -9)">
       <rect x="-22" y="-8" width="46" height="10" rx="3" fill="#7a5233"/>
       <rect x="-20" y="-7" width="42" height="7" rx="2.4" fill="#5b3d26"/>
@@ -756,8 +761,7 @@ export const bunnyGarden = (): Prop => ({
       <path d="M-21 -27 L0 -44 L21 -27 Z" fill="#e8352f" stroke="#a3201c" stroke-width="1.6" stroke-linejoin="round"/>
       <path d="M2 0 V-13 A6.5 6.5 0 0 1 15 -13 V0 Z" fill="#3b2a1c"/>
       <path d="M-13 -24 h11 v8 h-11 Z" fill="#cfe6f5" stroke="#fff" stroke-width="1.4"/><path d="M-7.5 -24 v8 M-13 -20 h11" stroke="#fff" stroke-width=".8"/>
-      <rect x="-14" y="-38" width="28" height="7" rx="2" fill="#fbf4e6" stroke="#a3201c" stroke-width=".8"/>
-      <text x="0" y="-32.6" text-anchor="middle" font-size="5" font-weight="900" fill="#a3201c" font-family="'Lilita One', sans-serif" textLength="24" lengthAdjust="spacingAndGlyphs">BUTTERCUP</text>
+      <path d="M0 -31.4 L-3 -34.4 A1.8 1.8 0 0 1 0 -36.6 A1.8 1.8 0 0 1 3 -34.4 Z" fill="#fbf4e6"/>
       <path d="M-9 -8 v8 M-5 -8 v8" stroke="#7a5233" stroke-width="1.2" opacity=".5"/>
     </g>
     ${gardenMicah}`,
