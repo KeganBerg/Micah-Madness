@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { awardBadges } from './badges';
 import { BACKUP_KEY, SAVE_VERSION, claimDaily, dailyClaimable, exportCode, freshSave, importCode, load, migrate, persist, starsToSpend, unlockedUpTo } from './save';
 
 class MemoryStorage {
@@ -50,6 +51,13 @@ describe('saving progress', () => {
     expect(s.inventory.treat).toBe(4);
     expect(s.inventory.leash).toBe(1); // new fields get defaults
     expect(mem.getItem('micah-madness-save')).not.toBeNull();
+  });
+
+  it('repairs a damaged workshop so the collar tags can still read it', () => {
+    const s = migrate({ version: SAVE_VERSION, stars: { 1: 3 }, craft: { cells: [1, 'toy:1'] } });
+    expect(s.craft).toMatchObject({ cells: ['', 'toy:1'], orders: [], found: [], merges: 0, filled: 0 });
+    expect(() => awardBadges(s)).not.toThrow();
+    expect(migrate({ craft: 'junk' }).craft).toBeUndefined();
   });
 
   it('repairs a damaged save instead of crashing', () => {

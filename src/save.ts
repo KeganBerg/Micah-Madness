@@ -216,6 +216,20 @@ export function migrate(raw: unknown): SaveData {
         seed: num(w.seed, 0, 2 ** 32) ?? 0,
       };
     })(),
+    // Collar tags read the workshop straight from the save, so a damaged one must not reach them
+    // (the board itself is checked cell by cell by cleanCraft in craft.ts when the Workshop opens).
+    craft: (() => {
+      const c = (d.craft && typeof d.craft === 'object' ? d.craft : null) as Record<string, unknown> | null;
+      if (!c || !Array.isArray(c.cells)) return undefined;
+      return {
+        ...c,
+        cells: c.cells.map((x) => (typeof x === 'string' ? x : '')),
+        orders: Array.isArray(c.orders) ? c.orders : [],
+        found: Array.isArray(c.found) ? [...new Set(c.found.filter((x): x is string => typeof x === 'string'))] : [],
+        merges: num(c.merges) ?? 0,
+        filled: num(c.filled) ?? 0,
+      } as CraftSave;
+    })(),
     rest: cleanRest(d.rest),
     cloud: typeof d.cloud === 'string' && /^[A-HJ-NP-Z2-9]{10}$/.test(d.cloud) ? d.cloud : '',
     savedAt: num(d.savedAt) ?? 0,

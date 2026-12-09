@@ -278,6 +278,8 @@ h2, h3, p { margin: 0; }
 }
 .bubble::before { content: ''; position: absolute; left: -6px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-right-color: var(--panel); border-left: 0; }
 .bubble.show { animation: popin .15s; }
+.bubble.fit1 { font-size: 12.5px; line-height: 1.2; }
+.bubble.fit2 { font-size: 11px; line-height: 1.15; padding: 6px var(--s2); }
 @keyframes bounce { 40% { transform: translateY(-6px); } }
 @keyframes shake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 .goals { display: flex; gap: var(--s2); }
@@ -291,6 +293,15 @@ h2, h3, p { margin: 0; }
 .goals.many .goal { height: 36px; grid-template-columns: 24px auto; padding: 0 var(--s2) 0 6px; }
 .goals.many .goal-icon, .goals.many .goal-score { width: 24px; height: 24px; }
 .goals.many .goal b { font-size: var(--fs-md, 1rem); }
+/* Phones: the row has one fixed height, two goals stack as small chips so Micah's bubble gets the width,
+   and anything Micah says has to fit (setBubble in main.ts shrinks long lines). */
+@media (max-width: 480px) {
+  .info-row { height: calc(3 * 1.25 * var(--fs-sm) + 2 * var(--s2)); }
+  .goals:not(.many):has(> .goal:nth-child(2)) { display: grid; grid-template-columns: auto; gap: 4px; }
+  .goals .goal:not(:only-child) { height: 32px; grid-template-columns: 24px auto; padding: 0 var(--s2) 0 6px; }
+  .goals .goal:not(:only-child) .goal-icon, .goals .goal:not(:only-child) .goal-score { width: 24px; height: 24px; }
+  .goals .goal:not(:only-child) b { font-size: var(--fs-md, 1rem); }
+}
 
 .board-wrap { flex: 1; min-height: 0; display: grid; place-items: center; }
 .board {
