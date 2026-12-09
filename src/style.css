@@ -227,6 +227,8 @@ h2, h3, p { margin: 0; }
 .stat-rows .biscuit-icon { width: 22px; height: 22px; }
 .actions { display: flex; flex-direction: column; gap: var(--s3); }
 .actions .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+/* Two buttons side by side keep one line each on small phones. */
+@media (max-width: 380px) { .actions .pair .btn { font-size: var(--fs-md); padding: 0 var(--s2); } }
 
 .wallet-row { display: flex; align-items: center; gap: var(--s2); font-weight: 800; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .wallet-row .biscuit-icon { width: 32px; height: 32px; }
@@ -260,6 +262,10 @@ h2, h3, p { margin: 0; }
 .stat.moves b { font-size: var(--fs-xl); color: var(--brand); }
 .stat.moves.low { background: #fdeceb; }
 .score-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+/* Long labels (Winter, Weekly) and five-digit scores fit the HUD on small phones. */
+.hud .stat:not(.score) { padding-inline: var(--s2); }
+.hud .stat small { letter-spacing: .02em; }
+@media (max-width: 380px) { .score-line { flex-direction: column; align-items: flex-start; gap: 2px; } }
 .star-bar { position: relative; height: 8px; margin-top: var(--s2); border-radius: 4px; background: var(--panel-2); }
 .star-fill { height: 100%; width: 0; border-radius: 4px; background: var(--gold); transition: width .3s; }
 .star-bar i { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; color: var(--line); }
