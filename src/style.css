@@ -984,7 +984,17 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 .gr-bub.b1 { animation-delay: -.8s; }
 .gr-bub.b2 { animation-delay: -1.6s; }
 @keyframes gr-bub { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(-16px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gr-bulb, .gr-bub { animation: none; } }
+.gr-mote { animation: gr-mote 7s ease-in-out infinite; }
+.gr-mote.m1 { animation-delay: -2.3s; animation-duration: 9s; }
+.gr-mote.m2 { animation-delay: -4.6s; animation-duration: 8s; }
+@keyframes gr-mote { 0%, 100% { transform: translate(0, 0); opacity: .2; } 50% { transform: translate(6px, -10px); opacity: .9; } }
+.gr-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: gr-flicker 1.3s ease-in-out infinite; }
+@keyframes gr-flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.9, 1.15); } 60% { transform: scale(1.08, .92); } }
+.gr-candleglow { animation: gr-candle 2.2s ease-in-out infinite; }
+@keyframes gr-candle { 50% { opacity: .55; } }
+.yard-day .gr-flame { display: none; }
+.yard-night .gr-laptop { fill: #8fa2bf; }
+@media (prefers-reduced-motion: reduce) { .gr-bulb, .gr-bub, .gr-mote, .gr-flame, .gr-candleglow { animation: none; } }
 .stove-flames .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flicker .38s ease-in-out infinite alternate; }
 .stove-flames .flame.f2 { animation-duration: .27s; animation-delay: -.1s; }
 .stove-glow, .stove-room-glow { animation: lr-warm 3.2s ease-in-out infinite; }

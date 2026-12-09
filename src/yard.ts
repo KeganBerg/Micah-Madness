@@ -957,8 +957,7 @@ function indoorLight(built: Decor[], time: YardTime, tree: boolean): string {
 
 /** Grace's Room after dark: dim and warm, with the pink lamp, the TV and the fairy lights glowing. */
 function roomLight(built: Decor[], time: YardTime): string {
-  const shade = time === 'night' ? '<rect class="yard-dark" width="360" height="300" fill="#1a1020" opacity=".3" pointer-events="none"/>' : time === 'dusk' ? '<rect width="360" height="300" fill="#ff9a70" opacity=".07" pointer-events="none"/>' : '';
-  return shade + grGlow({ lamp: built.find((d) => d.id === 'pinklamp'), tv: built.find((d) => d.id === 'tvdresser'), time });
+  return grGlow({ lamp: built.find((d) => d.id === 'pinklamp'), tv: built.find((d) => d.id === 'tvdresser'), candle: built.find((d) => d.id === 'wicker'), time });
 }
 
 export interface SceneOptions {

@@ -19,6 +19,10 @@ export const dogBedArt = `
 <path d="M12 70 Q12 60 22 59 H78 Q88 60 88 70 L86 80 Q84 86 76 86 H24 Q15 86 14 80 Z" fill="#8a9097"/>
 <path d="M18 66 Q30 62 50 63 Q70 62 82 66" stroke="#a3a9b0" stroke-width="2" fill="none" opacity=".7"/>
 <g stroke="#5c6168" stroke-width=".9" opacity=".5" fill="none"><path d="M10 76 q3 -2 6 0 M24 90 q3 -2 6 0 M70 90 q3 -2 6 0 M86 76 q3 -2 6 0"/></g>
+<!-- Grace's green striped quilt, pink ric-rac edge, folded over the bolster -->
+<g class="gr-quilt"><path d="M8 66 Q6 54 18 52 L40 52 Q44 62 40 76 L14 78 Q8 76 8 66 Z" fill="#cfe0c4" stroke="#9bb58c" stroke-width="1"/>
+  <path d="M14 53 L12 77 M21 52 L20 77 M28 52 L28 77 M35 52 L35 76" stroke="#f7f4ec" stroke-width="2.6"/>
+  <path d="M40 53 q-2 3 0 6 q2 3 0 6 q-2 3 0 6 q2 3 0 5" stroke="#f2a3c0" stroke-width="1.4" fill="none"/></g>
 <g class="gr-plush">
   <path d="M56 70 Q54 56 66 52 Q80 48 88 58 Q94 66 88 74 Q80 80 68 78 Q58 77 56 70 Z" fill="#f3efe8" stroke="#cfc8bc" stroke-width="1.4"/>
   <path d="M62 60 q4 -4 8 -1 M72 56 q4 -3 8 0 M64 70 q4 -3 8 0 M76 68 q4 -3 8 0" stroke="#d9d2c6" stroke-width="1.2" fill="none"/>
@@ -131,7 +135,7 @@ export const wickerArt = `
 </g>
 <rect x="54" y="14" width="8" height="7" fill="${INK}"/><rect x="55.4" y="15.4" width="5.2" height="4.2" fill="#e8e2d8"/>
 <!-- jars, bottles and a little cake-shaped box -->
-<rect x="33" y="36" width="4" height="8" rx="1" fill="#e85a8a" opacity=".8"/><rect x="38" y="38" width="4" height="6" rx="1" fill="#2f6be0"/><rect x="43" y="35" width="3.6" height="9" rx="1" fill="#f0c0d8" opacity=".9"/>
+<rect x="33" y="36" width="4" height="8" rx="1" fill="#e85a8a" opacity=".8"/><rect x="38" y="38" width="4" height="6" rx="1" fill="#2f6be0"/><g class="gr-candle"><rect x="43" y="38" width="6" height="6" rx="1" fill="#f6e2c8" stroke="#cdb38e" stroke-width=".5"/><path d="M46 38 v-1.4" stroke="#333" stroke-width=".5"/><path class="gr-flame" d="M46 33.4 q1.6 2 0 3.6 q-1.6 -1.6 0 -3.6 Z" fill="#ffc24a"/></g>
 <path d="M54 44 V39 Q54 36 60 36 Q66 36 66 39 V44 Z" fill="#f6eedd" stroke="#cdbfa8" stroke-width=".6"/><g fill="#c0443a"><circle cx="58" cy="36" r="1.4"/><circle cx="62" cy="35.6" r="1.4"/></g>
 <rect x="34" y="58" width="9" height="8" rx="2" fill="#6a3a7a"/><rect x="45" y="60" width="4" height="6" fill="#e9e2d8"/><circle cx="58" cy="63" r="3" fill="#f2d8c8"/><rect x="62" y="58" width="5" height="8" fill="#fff" opacity=".85"/>
 <rect x="34" y="82" width="12" height="6" rx="1" fill="#5a2a1a"/><rect x="50" y="83" width="14" height="5" rx="1" fill="#c9b6e8"/>
@@ -159,7 +163,7 @@ ${[58, 67.6, 77.2, 86.8].map((y) => `<rect x="66.4" y="${y}" width="21" height="
 <rect x="8" y="55" width="3" height="40" fill="#e8eaec"/><rect x="58" y="55" width="3" height="40" fill="#e8eaec"/>
 <rect x="22" y="48" width="48" height="2.6" fill="#f05a7a"/><rect x="22" y="48" width="48" height="1" fill="#ffd23f"/>
 <!-- the laptop -->
-<path d="M44 48 L46 26 H80 L80 48 Z" fill="#2a2d33"/><rect x="47.6" y="28" width="30.6" height="18" fill="#eef2f6"/>
+<path d="M44 48 L46 26 H80 L80 48 Z" fill="#2a2d33"/><rect class="gr-laptop" x="47.6" y="28" width="30.6" height="18" fill="#eef2f6"/>
 <g stroke="#9fb0c4" stroke-width=".8"><path d="M50 31 H62 M50 34 H72 M50 37 H68 M50 40 H74"/></g><rect x="48" y="28" width="30" height="2" fill="#c9d3de"/>
 <path d="M42 48 H84 L82 50 H44 Z" fill="#b9bec4"/>
 <!-- the pink keyboard -->
@@ -201,7 +205,7 @@ function fairyString(pts: [number, number][], lit: boolean, sag = 5): string {
       bulbs.push([x, y]);
     }
   }
-  const glow = lit ? bulbs.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${(y + 1.6).toFixed(1)}" r="4.6" fill="url(#gr-bulbglow)"/>`).join('') : '';
+  const glow = lit ? bulbs.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${(y + 1.6).toFixed(1)}" r="6.4" fill="url(#gr-bulbglow)"/>`).join('') : '';
   const dots = bulbs.map(([x, y], i) => `<path class="gr-bulb t${i % 3}" d="M${x.toFixed(1)} ${y.toFixed(1)} l-1 2.4 q1 1.4 2 0 Z" fill="${lit ? '#fff3c4' : '#fbf3de'}" stroke="${lit ? 'none' : '#d9cfb4'}" stroke-width=".4"/>`).join('');
   return `<path d="${d}" stroke="#e8e4da" stroke-width=".9" fill="none"/>${glow}${dots}`;
 }
@@ -229,7 +233,9 @@ function windowArt(time: YardTime, look: Season): string {
   if (night) view += `<circle cx="${X + 16}" cy="${Y + 50}" r="5" fill="#f6efd8"/><circle cx="${X + 18}" cy="${Y + 48.4}" r="4.4" fill="${sky2}"/>`;
   // The blinds, pulled about a third of the way down.
   const slats = Array.from({ length: 9 }, (_, i) => `<path d="M${X} ${Y + 3 + i * 3.6} H${X + W}" stroke="#d9dcdf" stroke-width="1"/>`).join('');
-  const blinds = `<rect x="${X}" y="${Y}" width="${W}" height="35" fill="#f4f5f6"/>${slats}<rect x="${X - 1}" y="${Y + 34}" width="${W + 2}" height="3" rx="1" fill="#e4e6e8"/>`;
+  const slat = night ? '#6a6670' : dusk ? '#f6dcc0' : '#f7f4ee';
+  const blinds = `<rect x="${X}" y="${Y}" width="${W}" height="35" fill="${slat}"/>${night ? slats.replace(/#d9dcdf/g, '#55525a') : slats}<rect x="${X - 1}" y="${Y + 34}" width="${W + 2}" height="3" rx="1" fill="${night ? '#5a5660' : '#e4e0d8'}"/>`;
+  const frame = night ? '#b8aa9a' : dusk ? '#fff0de' : '#ffffff';
   // The stained-glass suncatchers: a blue moon, a dragonfly, a little round one.
   const catchers = `<g class="gr-catchers">
     <path d="M${X + 14} ${Y + 37} V${Y + 50}" stroke="#bbb" stroke-width=".5"/><path d="M${X + 14} ${Y + 50} a7 7 0 1 0 6 10 a5.4 5.4 0 1 1 -6 -10 Z" fill="#2f4fb0" stroke="#173070" stroke-width=".8"/><path d="M${X + 18} ${Y + 55} l1 2 l2 .4 l-1.6 1.2 l.4 2 l-1.8 -1 l-1.8 1 l.4 -2 l-1.6 -1.2 l2 -.4 Z" fill="#ffe27a"/>
@@ -237,11 +243,11 @@ function windowArt(time: YardTime, look: Season): string {
     <path d="M${X + 56} ${Y + 37} V${Y + 46}" stroke="#bbb" stroke-width=".5"/><circle cx="${X + 56}" cy="${Y + 51}" r="5" fill="#f2c45a" stroke="#a8782a" stroke-width=".7"/><path d="M${X + 56} ${Y + 46} V${Y + 56} M${X + 51} ${Y + 51} H${X + 61}" stroke="#e8352f" stroke-width=".8"/>
   </g>`;
   const sillToys = [['#ffd23f', 4], ['#7fc8e8', 14], ['#f2a3b6', 50], ['#ece6dc', 58]].map(([c, dx]) => `<circle cx="${X + (dx as number)}" cy="${Y - 2}" r="2.2" fill="${c}"/>`).join('');
-  return `<rect x="${X - 6}" y="${Y - 6}" width="${W + 12}" height="${H + 10}" fill="#ffffff"/>
+  return `<rect x="${X - 6}" y="${Y - 6}" width="${W + 12}" height="${H + 10}" fill="${frame}"/>
     <g clip-path="url(#gr-glass)">${view}</g>
-    <rect x="${X}" y="${Y + 58}" width="${W}" height="3" fill="#ffffff"/>
+    <rect x="${X}" y="${Y + 58}" width="${W}" height="3" fill="${frame}"/>
     ${blinds}${catchers}${sillToys}
-    <rect x="${X - 10}" y="${Y + H + 2}" width="${W + 20}" height="6" rx="1" fill="#ffffff"/><path d="M${X - 8} ${Y + H + 8} H${X + W + 8}" stroke="#000" stroke-width="1" opacity=".1"/>`;
+    <rect x="${X - 10}" y="${Y + H + 2}" width="${W + 20}" height="6" rx="1" fill="${frame}"/><path d="M${X - 8} ${Y + H + 8} H${X + W + 8}" stroke="#000" stroke-width="1" opacity=".1"/>`;
 }
 
 /** Grey curtains each side of the window. Drawn in front of the window. */
@@ -362,9 +368,10 @@ export function gracesRoom(time: YardTime, look: Season): string {
   const night = time === 'night';
   const dusk = time === 'dusk';
   const lit = time !== 'day';
-  const wall = night ? '#857a70' : dusk ? '#f2e2cc' : '#f5f3ee';
-  const ceiling = night ? '#5c6068' : '#c9ccd1';
-  const trim = night ? '#b9b0a4' : '#ffffff';
+  // Warm whites: cream by day, honey at sunset, a deep cocoa at night (never a cold grey).
+  const [wallTop, wallBot] = night ? ['#7a6252', '#5a463a'] : dusk ? ['#f8e0c2', '#eccaa4'] : ['#fbf6ec', '#f1e8da'];
+  const ceiling = night ? '#4a3c34' : dusk ? '#e2cdb8' : '#ddd6cc';
+  const trim = night ? '#c2b2a0' : dusk ? '#fff4e6' : '#ffffff';
   const planks = night ? ['#6b3a1e', '#743f22', '#62361b'] : ['#b8642c', '#c4733a', '#a95a27'];
   const seam = night ? '#3e2212' : '#7a3e1a';
   const rows = [174, 182, 192, 204, 218, 235, 255, 278, 300];
@@ -377,20 +384,31 @@ export function gracesRoom(time: YardTime, look: Season): string {
     for (let x = ((r * 41) % step) + 14; x < 360; x += step) floor += `<path d="M${x} ${y0} V${y1}" stroke="${seam}" stroke-width="1" opacity=".55"/>`;
     floor += `<path d="M0 ${y1} H360" stroke="${seam}" stroke-width="1.2" opacity=".6"/>`;
   }
-  floor += `<path d="M216 176 L282 176 L340 300 L200 300 Z" fill="#fff" opacity="${night ? 0.03 : 0.08}"/>`;
+  // Sunlight through the window: a bright patch of panes on the boards (long and amber at sunset),
+  // with soft shafts of light in the air above it. At night, just the moon's cool sliver.
+  if (time === 'day') floor += `<path d="M232 178 L290 178 L318 236 L248 236 Z" fill="#ffe9b0" opacity=".42"/><path d="M262 178 L282 236 M240 205 H302" stroke="#c4733a" stroke-width="3" opacity=".35"/>`;
+  else if (dusk) floor += `<path d="M226 178 L284 178 L352 270 L262 270 Z" fill="#ffb36a" opacity=".42"/><path d="M256 178 L306 270 M244 218 H330" stroke="#a95a27" stroke-width="3.4" opacity=".35"/>`;
+  else floor += `<path d="M232 178 L290 178 L306 210 L246 210 Z" fill="#9fc0e8" opacity=".08"/>`;
   // A soft white rug under Micah's bed.
   floor += `<ellipse cx="234" cy="262" rx="86" ry="24" fill="${night ? '#bdb5ab' : '#f4f1ea'}" opacity=".9"/><ellipse cx="234" cy="262" rx="86" ry="24" fill="none" stroke="${night ? '#9d958a' : '#ddd6ca'}" stroke-width="1.4" stroke-dasharray="2 3"/>`;
-  const beam = time === 'day' ? '<path d="M216 60 L282 60 L330 250 L170 250 Z" fill="#fff6d6" opacity=".16" pointer-events="none"/>' : '';
+  const beam = time === 'night' ? '' : `<path d="M216 62 L282 62 L${dusk ? '352 270 L262 270' : '318 236 L248 236'} Z" fill="url(#gr-shaft)" opacity="${dusk ? 0.55 : 0.5}" pointer-events="none"/>
+    <g class="gr-motes" fill="#fff7dc" pointer-events="none">${[[248, 110], [262, 140], [276, 96], [258, 170], [290, 150], [270, 196], [284, 124]].map(([x, y], i) => `<circle class="gr-mote m${i % 3}" cx="${x}" cy="${y}" r="${i % 2 ? 0.9 : 1.2}" opacity=".8"/>`).join('')}</g>`;
   const { ceilingLights, doorLights } = strings(lit);
   return `<defs><clipPath id="gr-glass"><rect x="216" y="24" width="66" height="116"/></clipPath>
       <radialGradient id="gr-bulbglow"><stop offset="0" stop-color="#fff1b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
       <radialGradient id="gr-neonglow"><stop offset="0" stop-color="#ffe6f2" stop-opacity=".8"/><stop offset="1" stop-color="#ffc8e0" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gr-warm"><stop offset="0" stop-color="#ffe0ea" stop-opacity=".85"/><stop offset=".45" stop-color="#ffc2d2" stop-opacity=".35"/><stop offset="1" stop-color="#ffc2d2" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gr-warm"><stop offset="0" stop-color="#ffd8c0" stop-opacity=".85"/><stop offset=".4" stop-color="#ffb8a0" stop-opacity=".32"/><stop offset="1" stop-color="#ffb8a0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gr-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wallTop}"/><stop offset="1" stop-color="${wallBot}"/></linearGradient>
+      <linearGradient id="gr-shaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dusk ? '#ffc27a' : '#fff4cc'}" stop-opacity=".55"/><stop offset="1" stop-color="${dusk ? '#ffb36a' : '#fff4cc'}" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gr-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a22" stop-opacity="0"/><stop offset="1" stop-color="#5a3a22" stop-opacity=".18"/></linearGradient>
       <radialGradient id="gr-tvglow"><stop offset="0" stop-color="#7fb8ff" stop-opacity=".6"/><stop offset="1" stop-color="#7fb8ff" stop-opacity="0"/></radialGradient></defs>
-    <rect width="360" height="176" fill="${wall}"/>
+    <rect width="360" height="176" fill="url(#gr-wall)"/>
+    <rect y="12" width="360" height="10" fill="#000" opacity=".04"/>
     <rect width="360" height="10" fill="${ceiling}"/><rect y="9" width="360" height="3" fill="${trim}"/>
+    <rect y="136" width="360" height="30" fill="url(#gr-base)"/>
     ${floor}
     <rect y="166" width="360" height="9" fill="${trim}"/><path d="M0 166 H360" stroke="#000" stroke-width="1" opacity=".1"/>
+    <rect y="175" width="360" height="5" fill="#3a1e0c" opacity=".16"/>
     ${door(night)}
     ${pinkPoster}${painting}${planet(lit)}${sardinesAndSneaker}${surfPoster}${sneakerShelf}
     ${windowArt(time, look)}
@@ -402,9 +420,19 @@ export function gracesRoom(time: YardTime, look: Season): string {
 }
 
 /** Light pools over the room's night shade: the pink lamp, the TV, the fairy lights. */
-export function grGlow(opts: { lamp?: { x: number; y: number; w: number }; tv?: { x: number; y: number; w: number }; time: YardTime }): string {
+export function grGlow(opts: { lamp?: { x: number; y: number; w: number }; tv?: { x: number; y: number; w: number }; candle?: { x: number; y: number; w: number }; time: YardTime }): string {
   const strong = opts.time === 'night';
-  let s = '';
+  const defs = `<defs><radialGradient id="gr-vig" cx=".5" cy=".55" r=".75"><stop offset=".55" stop-color="#2a1206" stop-opacity="0"/><stop offset="1" stop-color="#2a1206" stop-opacity="${strong ? 0.55 : opts.time === 'dusk' ? 0.28 : 0.14}"/></radialGradient>
+    <linearGradient id="gr-wash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".5"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></linearGradient>
+    <radialGradient id="gr-amber"><stop offset="0" stop-color="#ffd59a" stop-opacity=".9"/><stop offset=".4" stop-color="#ffb06a" stop-opacity=".35"/><stop offset="1" stop-color="#ffb06a" stop-opacity="0"/></radialGradient></defs>`;
+  // The room's tone: warm cocoa dark at night, a golden wash at sunset, nothing by day.
+  let s = defs + (strong ? '<rect class="yard-dark" width="360" height="300" fill="#2b1408" opacity=".36"/>' : opts.time === 'dusk' ? '<rect width="360" height="300" fill="#ff9a50" opacity=".1"/>' : '');
+  s += '<rect width="360" height="300" fill="url(#gr-vig)"/>';
+  if (opts.time !== 'day') s += `<rect width="360" height="80" fill="url(#gr-wash)" opacity="${strong ? 0.5 : 0.3}"/><path d="M40 30 H80 V170 H40 Z" fill="url(#gr-wash)" opacity="${strong ? 0.25 : 0.12}"/>`;
+  if (opts.candle && opts.time !== 'day') {
+    const s2 = opts.candle.w / 100;
+    s += `<circle class="gr-candleglow" cx="${(opts.candle.x + 46 * s2).toFixed(1)}" cy="${(opts.candle.y + 36 * s2).toFixed(1)}" r="34" fill="url(#gr-amber)" opacity="${strong ? 0.8 : 0.45}"/>`;
+  }
   if (opts.time !== 'day') {
     // The fairy lights and the neon planet shine through the dark rather than dimming with the room.
     const { ceilingLights, doorLights } = strings(true);
@@ -413,7 +441,7 @@ export function grGlow(opts: { lamp?: { x: number; y: number; w: number }; tv?: 
   if (opts.lamp) {
     const cx = opts.lamp.x + opts.lamp.w * 0.65;
     const cy = opts.lamp.y + opts.lamp.w * 0.3;
-    s += `<circle class="gr-lampglow" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="80" fill="url(#gr-warm)" opacity="${strong ? 0.8 : 0.45}"/>`;
+    s += `<circle class="gr-lampglow" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="84" fill="url(#gr-warm)" opacity="${strong ? 0.85 : 0.45}"/><ellipse class="gr-lampglow" cx="${(cx - 6).toFixed(1)}" cy="${(opts.lamp.y + opts.lamp.w * 0.95).toFixed(1)}" rx="46" ry="12" fill="url(#gr-amber)" opacity="${strong ? 0.6 : 0.3}"/>`;
   }
   if (opts.tv && opts.time !== 'day') {
     const cx = opts.tv.x + opts.tv.w * 0.5;
