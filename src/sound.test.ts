@@ -14,7 +14,7 @@ function param() {
 }
 function node(ctx: FakeContext, kind: string) {
   const n: Record<string, unknown> = {
-    gain: param(), frequency: param(), Q: param(), threshold: param(), ratio: param(), delayTime: param(), detune: param(), pan: param(),
+    gain: param(), playbackRate: param(), frequency: param(), Q: param(), threshold: param(), ratio: param(), delayTime: param(), detune: param(), pan: param(),
     connect: (x: unknown) => x,
     disconnect() {},
     start() {
@@ -278,7 +278,7 @@ describe('sound', () => {
     function withRecordings(ok: boolean) {
       const urls: string[] = [];
       vi.stubGlobal('fetch', (u: string) => {
-        urls.push(u);
+        if (!u.includes('/sfx/')) urls.push(u);
         return Promise.resolve({ ok, status: ok ? 200 : 404, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) });
       });
       (FakeContext.prototype as unknown as Record<string, unknown>).decodeAudioData = (_b: ArrayBuffer, res: (x: unknown) => void) =>
@@ -310,6 +310,30 @@ describe('sound', () => {
       expect(urls[1]).toBe(s.trackFor('level', 2));
       expect(s.trackFor('level', 6)).toBe(s.trackFor('level', 2));
       expect(new Set([0, 1, 2, 3].map((z) => s.trackFor('level', z))).size).toBe(4);
+    });
+
+    it('plays real recorded effects once they are decoded, and the synth before that', async () => {
+      withRecordings(true);
+      const s = await boot();
+      s.setMusic(false);
+      await tap();
+      await flush();
+      await flush();
+      expect(s.sampleReady('note')).toBe(true);
+      const osc = sounds();
+      const src = contexts[0].started.src ?? 0;
+      s.sfx.pop(3);
+      s.sfx.swap();
+      s.sfx.bark();
+      expect(sounds()).toBe(osc);
+      expect(contexts[0].started.src ?? 0).toBeGreaterThan(src);
+    });
+
+    it('cascade notes climb the scale', async () => {
+      const s = await boot();
+      const rates = [0, 1, 2, 3, 4].map(s.xyloRate);
+      for (let i = 1; i < rates.length; i++) expect(rates[i]).toBeGreaterThan(rates[i - 1]);
+      expect(s.xyloRate(99)).toBe(s.xyloRate(10));
     });
 
     it('plays the holiday track on the map in winter, and leaves the levels alone', async () => {

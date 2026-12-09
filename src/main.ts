@@ -98,7 +98,7 @@ import { runLaunch } from './launch';
 import { floatLabel, installTapFx, pop, pressDown, pressUp, replay } from './tap';
 import { BADGES, awardBadges, bump, isEarned, type Badge } from './badges';
 import { playMusic, setTension, setHolidayMusic, setMusic, setRain, setRelaxMusic, setSound, sfx } from './sound';
-import { callout, confetti, confettiRain, countUp, glow, hearts, hype, ring, shakeBoard } from './juice';
+import { callout, calm, confetti, confettiRain, countUp, fallMs, glow, hearts, hype, ring, shakeBoard } from './juice';
 import { canVibrate, haptic, setHaptics } from './haptics';
 import { shareCard } from './share';
 import { FRAMES, canSharePhoto, captionsFor, defaultFrame, framePhoto, savePhoto, snapScene, type PhotoFrame } from './photo';
@@ -2893,7 +2893,10 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       } else if (f.special === 'bark') {
         shake(2);
         ring(boardEl, x, y, '#e8352f', 1.6);
-      } else ring(boardEl, x, y, '#ffffff', 1.2);
+      } else {
+        shake(1);
+        ring(boardEl, x, y, '#ffffff', 1.2);
+      }
       if (f.special === 'bark') sfx.bark();
       else sfx.zoom();
       haptic.blast();
@@ -3134,12 +3137,24 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       }
     }
     void boardEl.offsetWidth;
+    // Pieces fall like they have weight: a longer drop takes a little longer and speeds up on the
+    // way down, then each one squashes as it lands. Hurry mode keeps its quick fixed timing.
+    const gravity = !boardEl.classList.contains('hurry') && !calm();
+    let longest = 0;
     for (const d of drops) {
       const el = tileEls.get(d.tile.id)!;
       el.classList.remove('no-anim');
+      const ms = fallMs(d.to[0] - d.from[0]);
+      if (gravity) {
+        el.classList.add('falling');
+        el.style.transitionDuration = `${ms}ms`;
+        const piece = el.querySelector<HTMLElement>('.piece');
+        if (piece) setTimeout(() => (el.classList.remove('falling'), (el.style.transitionDuration = ''), replay(piece, 'land')), ms);
+      }
+      longest = Math.max(longest, ms);
       placeEl(el, d.to[0], d.to[1]);
     }
-    await wait(300);
+    await wait(gravity ? Math.max(longest, 200) + 40 : 300);
   }
 
   /** Micah eats every piece of junk in the bottom row. Returns how many she ate. */
@@ -3448,6 +3463,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     let legal = false;
     await runLocked(async () => {
       sfx.swap();
+      haptic.tick();
       legal = isLegalSwap(grid, a, b);
       const before: Snap = {
         grid: cloneGrid(grid),
@@ -3469,6 +3485,10 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
         renderAll();
         sfx.bad();
         haptic.bad();
+        for (const p of [a, b]) {
+          const piece = tileEls.get(grid[p[0]][p[1]]?.id ?? -1)?.querySelector<HTMLElement>('.piece');
+          if (piece) replay(piece, 'nope');
+        }
         say('That swap doesn\u2019t make a match.', 'sad');
         await wait(170);
         return;

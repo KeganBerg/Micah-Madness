@@ -6,6 +6,11 @@
 /** True when the player asked their device for less motion. */
 export const calm = (): boolean => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/** How long a piece takes to fall `rows` rows: longer drops take a little longer, like real weight. */
+export function fallMs(rows: number): number {
+  return Math.round(Math.min(420, 150 + Math.max(1, rows) * 45));
+}
+
 export type Hype = { tier: number; text: string };
 
 const CHAIN_WORDS = ['', '', 'Sweet!', 'Tasty!', 'Pawsome!', 'Bark-tastic!', 'Micah Madness!'];
