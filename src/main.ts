@@ -368,6 +368,15 @@ function eventTray(list: (EventChip | false)[]): string {
     .join('')}</div>`;
 }
 
+/** The map's scenery only depends on its size and layout, and takes a while to draw, so the
+ * last drawing is kept: closing a pop-up or leaving a level redraws the map without redoing it. */
+let sceneryCache: { key: string; html: string } | null = null;
+function cachedScenery(input: Parameters<typeof sceneryHTML>[0]): string {
+  const key = JSON.stringify(input);
+  if (sceneryCache?.key !== key) sceneryCache = { key, html: sceneryHTML(input) };
+  return sceneryCache.html;
+}
+
 function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void {
   playMusic('map');
   const unlocked = Math.min(unlockedUpTo(save), LEVELS.length);
@@ -521,7 +530,7 @@ function showMap(scrollTo?: number, walkFrom?: number, after?: () => void): void
       const bw = 150;
       return { x: first.x < width / 2 ? w - 16 - bw : 16, y: first.y + 8, w: bw, h: 60 };
     });
-    sceneEl.innerHTML = sceneryHTML({
+    sceneEl.innerHTML = cachedScenery({
       width: w, height, bands, banners,
       nodes: LEVELS.map((_, i) => { const p = nodePos(i); return { x: p.x * sx, y: p.y }; }),
     });
@@ -1259,7 +1268,7 @@ function showWardrobe(onClose: () => void): void {
       <div><p class="eyebrow">Micah\u2019s closet</p><h2>${c.name}</h2></div>
       <button class="close" aria-label="Close">${UI.close}</button>
     </div>
-    <p class="body">${c.desc} Clear levels to unlock more outfits, or buy some with biscuits. You have ${save.biscuits}.</p>
+    <p class="body">${c.desc} Win more outfits, or buy them. You have ${save.biscuits} biscuits.</p>
     <ul class="wardrobe">${COSTUMES.map(card).join('')}</ul>`;
   };
   const m = modal(render(), onClose);
@@ -1442,7 +1451,7 @@ function showLevelIntro(level: Level): void {
     ${TIPS[level.id] || level.merge ? `<p class="tip"><b>Tip</b>${TIPS[level.id] ?? 'Tap a piece, then one just like it, to merge them.'}</p>` : ''}
     ${restableLevel(level) && save.rest?.[level.id]?.some((p) => p > 0) ? '<p class="rest-note">Micah\u2019s rested. Goals start partly done.</p>' : ''}
     ${streakZoomies()
-      ? `<p class="streak">${icon('zoomies', 'booster-icon')}<span><b>${save.winStreak} win streak.</b> You start with ${streakZoomies()} free Zoomies. Lose or leave a level and the streak resets.</span></p>`
+      ? `<p class="streak">${icon('zoomies', 'booster-icon')}<span><b>${save.winStreak} win streak:</b> ${streakZoomies()} free Zoomies to start.</span></p>`
       : ''}
     <section>
       <h3>Bring a booster</h3>
@@ -1972,7 +1981,7 @@ function showWinter(): void {
       <div><p class="eyebrow">December only</p><h2>Micah\u2019s Winter</h2></div>
       <button class="close" aria-label="Close">${UI.close}</button>
     </div>
-    <p class="body">${WINTER_COUNT} snowy levels to shovel, untangle and fetch through. Each one you win pays <b>${WINTER_BISCUITS} biscuits</b>, and the outfits are yours to keep.</p>
+    <p class="body">${WINTER_COUNT} snowy levels. <b>${WINTER_BISCUITS} biscuits</b> a win, and outfits to keep.</p>
     <div class="winter-grid">${WINTER_LEVELS.map((lv) => {
       const n = winterNumber(lv);
       const done = won.includes(n);
@@ -4184,7 +4193,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
         ${restable && save.rest?.[level.id]?.some((p) => p > 0) ? '<p class="rest-note">Next try starts with a head start.</p>' : ''}
         <div class="actions">
           <button class="btn more" ${save.inventory.leash || save.biscuits >= BOOSTERS.leash.price ? '' : 'disabled'}>
-            ${save.inventory.leash ? 'Add 5 moves (uses 1 Long Leash)' : `Add 5 moves for ${BOOSTERS.leash.price} biscuits`}
+            ${save.inventory.leash ? '+5 moves (1 Long Leash)' : `+5 moves (${BOOSTERS.leash.price} biscuits)`}
           </button>
           <div class="pair">
             <button class="btn secondary quit">Back to map</button>
@@ -4363,7 +4372,25 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     }
   });
 
-  screen.querySelector('.back')!.addEventListener('click', () => showMap(isSpecial(level) ? undefined : level.id));
+  const leave = () => showMap(isSpecial(level) ? undefined : level.id);
+  // One stray tap on Back shouldn't throw away a try (and the win streak), so ask once play has started.
+  screen.querySelector('.back')!.addEventListener('click', () => {
+    if (over) return leave();
+    // Backing out before the first move costs nothing: the streak is still there.
+    if (score === 0) return (save.winStreak = Math.max(save.winStreak, streakAtStart), persist(save), leave());
+    const m = modal(`
+      <div class="modal-head">
+        ${micahImg('modal-avatar')}
+        <div><h2>Leave this level?</h2></div>
+      </div>
+      <p class="body">This try won\u2019t count${streakAtStart ? ' and the win streak ends' : ''}.</p>
+      <div class="actions">
+        <button class="btn" data-act="stay">Keep playing</button>
+        <button class="btn secondary" data-act="leave">Leave</button>
+      </div>`, () => {});
+    m.querySelector('[data-act="stay"]')!.addEventListener('click', () => m.remove());
+    m.querySelector('[data-act="leave"]')!.addEventListener('click', () => (m.remove(), leave()));
+  });
 
   renderAll();
   renderHud();
