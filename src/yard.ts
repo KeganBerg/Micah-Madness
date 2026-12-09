@@ -10,7 +10,7 @@ import { moundSVG } from './dig';
 import { presentSVG } from './advent';
 import { fireworks } from './newyear';
 import type { Season } from './season';
-import { cartArt, cornerShelfArt, deskArt, dogBedArt, gracesRoom, grGlow, monsteraArt, pinkLampArt, tvDresserArt, wickerArt } from './room';
+import { cartArt, cornerShelfArt, deskArt, dogBedArt, gracesRoom, grGlow, roomShadows, monsteraArt, pinkLampArt, tvDresserArt, wickerArt } from './room';
 import { TREE_AT, christmasTree, floorLampArt, ladderShelfArt, livingRoom, ottomanArt, plantArt, roomGlow, rugArt, snugglePileArt, stoveArt } from './living';
 
 export type YardArea = 'back' | 'living' | 'yoshi' | 'room' | 'garden' | 'porch' | 'lake' | 'treehouse';
@@ -1042,6 +1042,7 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
       ${look === 'spring' && area === 'back' ? `<g class="yard-item tulips" data-id="tulips" data-bottom="146" role="button" aria-label="Tulips"><g transform="translate(282 146)"><g class="yard-item-art">${TULIPS}</g></g></g>` : ''}
       ${opts.dig && area === 'back' ? `<g class="dig-mound${opts.dig.ready ? ' ready' : ''}" transform="translate(${opts.dig.x} ${opts.dig.y})" role="button" aria-label="${opts.dig.ready ? 'Micah’s dig spot: something is buried here, tap to dig it up' : 'Micah’s dig spot: freshly buried, come back tomorrow'}">${moundSVG(opts.dig.ready)}</g>` : ''}
       ${opts.gift && area === 'back' ? `<g class="advent-gift" transform="translate(${GIFT_AT[0]} ${GIFT_AT[1]})" role="button" aria-label="A present for Micah, day ${opts.gift}. Tap to open">${presentSVG(opts.gift)}</g>` : ''}
+      ${area === 'room' ? roomShadows(here.filter((d) => owned.includes(d.id)), time) : ''}
       ${items}
       <g class="yy" transform="translate(${yx} ${yy})" role="button" aria-label="Yoshi the chinchilla">
         <ellipse cx="0" cy="0" rx="14" ry="4" fill="#000" opacity=".16"/>

@@ -9,6 +9,7 @@ import rainyTrack from './assets/music/rainy-day-sniffs.mp3';
 import partyTrack from './assets/music/birthday-zoomies.mp3';
 import holidayTrack from './assets/music/holiday.mp3';
 import relaxTrack from './assets/music/relax.mp3';
+import bedroomTrack from './assets/music/bedroom-lofi.mp3';
 import rainLoop from './assets/ambience/rain.mp3';
 import popWav from './assets/sfx/pop.wav';
 import noteWav from './assets/sfx/note.wav';
@@ -858,8 +859,25 @@ export function setRelaxMusic(on: boolean): void {
   if (musicOn && wantMood) startMusic(wantMood);
 }
 
+/** Grace's Room has its own soft lo-fi tune, playing quietly like a radio in the room. It wins over
+ * Relax music and the holiday track while you are in there. Leaving waits a beat before switching back,
+ * because the Yard redraws itself by leaving and coming straight back. */
+let bedroom = false;
+let bedroomOff = 0;
+export function setBedroomMusic(on: boolean): void {
+  clearTimeout(bedroomOff);
+  const apply = (v: boolean) => {
+    if (bedroom === v) return;
+    bedroom = v;
+    if (musicOn && wantMood) startMusic(wantMood);
+  };
+  if (on) apply(true);
+  else bedroomOff = setTimeout(() => apply(false), 50) as unknown as number;
+}
+
 /** Which recording a mood/zone plays (zones 5-8 replay zones 1-4). Exported for tests. */
 export function trackFor(mood: Mood, zone = 0): string {
+  if (bedroom && mood === 'map') return bedroomTrack;
   if (relax) return RELAX_TRACK;
   if (mood === 'map') return holiday ? holidayTrack : MAP_TRACK;
   const z = ((zone % 8) + 8) % 8;

@@ -994,7 +994,26 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 @keyframes gr-candle { 50% { opacity: .55; } }
 .yard-day .gr-flame { display: none; }
 .yard-night .gr-laptop { fill: #8fa2bf; }
-@media (prefers-reduced-motion: reduce) { .gr-bulb, .gr-bub, .gr-mote, .gr-flame, .gr-candleglow { animation: none; } }
+.gr-shadows .gr-pinklight, .gr-shadows .gr-tv-on, .gr-shadows .gr-steam, .gr-shadows .gr-flame { display: none; }
+.gr-ray { animation: gr-ray 9s ease-in-out infinite; }
+.gr-ray.r1 { animation-delay: -3s; animation-duration: 11s; }
+.gr-ray.r2 { animation-delay: -6s; animation-duration: 13s; }
+@keyframes gr-ray { 0%, 100% { opacity: .06; } 50% { opacity: .22; } }
+.gr-dapple { animation: gr-dapple 6s ease-in-out infinite; }
+.gr-dapple.d1 { animation-delay: -2s; }
+.gr-dapple.d2 { animation-delay: -4s; }
+@keyframes gr-dapple { 50% { transform: translate(1.6px, .6px); } }
+.gr-steam path { animation: gr-steam 3.2s ease-in-out infinite; opacity: 0; }
+.gr-steam .s1 { animation-delay: -1.6s; }
+@keyframes gr-steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .7; } 100% { transform: translateY(-6px); opacity: 0; } }
+.gr-heat path { animation: gr-heat 2.8s ease-in-out infinite; }
+.gr-heat .h1 { animation-delay: -.9s; }
+.gr-heat .h2 { animation-delay: -1.8s; }
+@keyframes gr-heat { 0% { transform: translateY(4px); opacity: 0; } 50% { opacity: .6; } 100% { transform: translateY(-6px); opacity: 0; } }
+.yard-day .gr-heat { display: none; }
+/* Rain clouds over the sun: no sun rays, sunny patch or dust in the light while it rains. */
+.rain-on .gr-shaft, .rain-on .gr-rays, .rain-on .gr-motes, .rain-on .gr-sunpatch { display: none; }
+@media (prefers-reduced-motion: reduce) { .gr-bulb, .gr-bub, .gr-mote, .gr-flame, .gr-candleglow, .gr-ray, .gr-dapple, .gr-steam path, .gr-heat path { animation: none; } .gr-steam path { opacity: .5; } }
 .stove-flames .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flicker .38s ease-in-out infinite alternate; }
 .stove-flames .flame.f2 { animation-duration: .27s; animation-delay: -.1s; }
 .stove-glow, .stove-room-glow { animation: lr-warm 3.2s ease-in-out infinite; }

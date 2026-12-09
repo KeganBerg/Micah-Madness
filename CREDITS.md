@@ -14,6 +14,7 @@ to mono 64 kbps MP3 and volume-matched; Candy Day has its 2.7 s silent tail trim
 | Birthday Zoomies (zones 4 and 8) | Joyfully (loop version) | MintoDog | https://opengameart.org/content/joyfully |
 | Map and Yard during Micah's Winter (Dec 1 to Jan 6) | Cheerful Christmas Time | Tarush Singhal | https://opengameart.org/content/cheerful-christmas-time |
 | Everywhere, when Settings > Relax music is on | Hush Hamlet (loop version) | Zane Little Music | https://opengameart.org/content/hush-hamlet |
+| Grace's Room in the Yard (`bedroom-lofi.mp3`) | Chill lofi inspired (loop edit) | omfgdude, loop edit by qubodup | https://opengameart.org/content/chill-lofi-inspired-loop-edit |
 
 ## Sounds
 

@@ -96,9 +96,10 @@ const YOSHI_USE: Record<string, { x: number; y: number }> = {
   wheel: { x: 50, y: 86 },
   blanket: { x: 28, y: 80 },
   pile: { x: 40, y: 74 },
+  dogbed: { x: 28, y: 74 },
 };
 /** Things all three curl up on together. */
-const SNUGGLE = new Set(['blanket', 'pile']);
+const SNUGGLE = new Set(['blanket', 'pile', 'dogbed']);
 /** The ledges she hops up, bottom to top. */
 const LEDGES: [number, number][] = [[34, 68], [66, 44], [34, 20]];
 
@@ -391,6 +392,7 @@ export function startYard(
         break;
       case 'blanket':
       case 'pile':
+      case 'dogbed':
         yOn = id;
         yPlace();
         ySetPose('nap');
@@ -768,8 +770,12 @@ export function startYard(
         await napTogether(t);
         if (t !== token) return;
         break;
-      case 'bed':
       case 'dogbed':
+        // Her own bed, and everyone piles in: Yoshi curls up beside her, Buttercup flops by the edge.
+        await napTogether(t);
+        if (t !== token) return;
+        break;
+      case 'bed':
       case 'hammock':
       case 'rocker':
       case 'swing':
@@ -1170,8 +1176,9 @@ export function startYard(
       hooks.onRain?.(on);
       command(async (t) => {
         onTop = null;
-        if (!(await moveTo(70, 190, t, 130))) return;
-        face(true);
+        // The Living Room window is on the left; Grace's is over her bed.
+        if (!(await moveTo(opts.area === 'room' ? 236 : 70, opts.area === 'room' ? 214 : 190, t, 130))) return;
+        face(opts.area !== 'room');
         setPose('sit');
         say(on ? '\u2614' : '\u2665');
       });
