@@ -788,6 +788,7 @@ function playRecorded(a: AudioContext, buf: AudioBuffer, url: string, fresh: boo
   const g = a.createGain();
   g.gain.value = RECORDED_VOL;
   src.connect(g).connect(musicBus!);
+  if (tense) src.playbackRate.value = 1.08;
   src.start(a.currentTime + 0.05);
   track = { src, url };
   musicBus!.gain.cancelScheduledValues(a.currentTime);
@@ -815,6 +816,19 @@ function stopMusic(): void {
   if (ctx && musicBus) {
     musicBus.gain.cancelScheduledValues(ctx.currentTime);
     musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+  }
+}
+
+/** Last moves of a level: the recorded track speeds up a touch (and slows back down after). */
+let tense = false;
+export function setTension(on: boolean): void {
+  tense = on;
+  const a = ctx;
+  if (!a || !track) return;
+  try {
+    track.src.playbackRate.setTargetAtTime(on ? 1.08 : 1, a.currentTime, 0.4);
+  } catch {
+    /* an old browser without automation: leave it */
   }
 }
 

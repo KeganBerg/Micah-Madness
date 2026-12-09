@@ -11,6 +11,8 @@ export type Goal =
   | { type: 'boxes' } // tear open every parcel (a match right beside it, or a blast, tears off a layer)
   | { type: 'boss' } // chase the area's boss off: match right beside it until its health runs out
   | { type: 'merge'; kind: number; tier: number; count: number } // merge pieces of one kind up to this size, this many times
+  | { type: 'yoshi'; count: number } // bring Yoshi down to the bottom row this many times
+  | { type: 'thief'; count: number } // shoo the squirrel off this many times (a match on her piece or beside it)
   | { type: 'score'; target: number }
   | { type: 'power'; power: Power; count: number }; // make this many power-ups of one kind
 
@@ -54,6 +56,32 @@ export interface Level {
   boss?: Boss;
   /** Merge level: tap a piece, then one just like it anywhere, to merge them into a bigger one. */
   merge?: boolean;
+  /** Bring Yoshi down: how many Yoshis are on the board at once. */
+  yoshi?: number;
+  /** Two-part level: when the goals are done, a new board rolls in with these goals and more moves. */
+  stage2?: Stage;
+  /** Something happens partway through (after this many moves). */
+  surprise?: Surprise;
+}
+
+/** The second board of a two-part level. Moves left from part 1 carry over, plus `moves`. */
+export interface Stage {
+  goals: Goal[];
+  moves: number;
+  mud?: string[];
+  yarn?: string[];
+  leaves?: string[];
+  bubbles?: string[];
+  boxes?: string[];
+  burrs?: string[];
+  shape?: string[];
+}
+
+/** A mid-level surprise: treats (2 Zoomies), bark (a Big Bark), moves (+3), micah (a Micah piece), mud (muddy paws). */
+export type SurpriseKind = 'treats' | 'bark' | 'moves' | 'micah' | 'mud';
+export interface Surprise {
+  at: number;
+  kind: SurpriseKind;
 }
 
 export interface Zone {
@@ -911,6 +939,213 @@ function mergeLevel(lv: Level): Level {
   }
   return out;
 }
+// ───────────────────────────── More variety ─────────────────────────────
+// Characters on the board (Yoshi to bring down, a squirrel thief), two-part boards and mid-level surprises.
+/** Levels that teach something new keep to it: no characters or second board on top. */
+const TEACHES = new Set<number>([21, 41, 46, 61, 81, 101, 106, 126, 141, 151]);
+export const isYoshiId = (id: number) => id >= 12 && id % 10 === 2 && !TEACHES.has(id);
+export const isThiefId = (id: number) => id >= 16 && id % 10 === 6 && !TEACHES.has(id);
+export const isStagedId = (id: number) => id >= 24 && id % 10 === 4 && !TEACHES.has(id);
+export const isSurpriseId = (id: number) => id >= 11 && (id % 10 === 1 || id % 10 === 9);
+/** The first level of each, where a tip explains it. */
+export const FIRST_YOSHI = 12, FIRST_THIEF = 16, FIRST_STAGED = 24, FIRST_SURPRISE = 11;
+
+const LAYERS = ['mud', 'yarn', 'leaves', 'bubbles', 'boxes', 'burrs'] as const;
+const areaOf = (id: number) => Math.floor((id - 1) / 5);
+
+/** Keep at most three goals: a score goal goes first, then a collect goal, then the last one (with its layer). */
+function trimGoals(out: Level, keep: Goal['type'][], max = 3): void {
+  while (out.goals.length > max) {
+    let i = out.goals.findIndex((g) => g.type === 'score');
+    if (i < 0) i = out.goals.findIndex((g) => g.type === 'collect' && !keep.includes('collect'));
+    if (i < 0) i = out.goals.map((g) => !keep.includes(g.type)).lastIndexOf(true);
+    const [g] = out.goals.splice(i, 1);
+    const layer = LAYER_OF[g.type];
+    if (layer) delete out[layer];
+    if (g.type === 'junk') delete out.junk;
+  }
+}
+
+/** Yoshi levels that were easy even at 18 moves (sim bot): she comes down more times. */
+const YOSHI_MORE: Record<number, number> = { 32: -1, 52: 2, 82: 3, 92: 2, 112: 2, 142: 1, 162: 4, 172: 4, 192: 2, 202: 1, 222: 1, 232: 1 };
+/** Bring Yoshi down: she replaces any junk (both need the bottom row). */
+function yoshiLevel(lv: Level): Level {
+  const area = areaOf(lv.id);
+  const count = (area < 20 ? 3 : 4) + (YOSHI_MORE[lv.id] ?? 0);
+  const out: Level = { ...lv, goals: [{ type: 'yoshi', count }, ...lv.goals.filter((g) => g.type !== 'junk')], yoshi: 2 };
+  delete out.junk;
+  // Bringing Yoshi down takes a while, so she shares the level with one other goal.
+  trimGoals(out, ['yoshi', 'merge'], 2);
+  return out;
+}
+
+/** Thief levels that were easy even at 18 moves (sim bot): more squirrels. */
+const THIEF_MORE: Record<number, number> = { 26: 2 };
+/** The squirrel thief steals pieces you need, so the level always has a collect goal for her to steal from. */
+function thiefLevel(lv: Level): Level {
+  const area = areaOf(lv.id);
+  const count = (area < 6 ? 3 : area < 20 ? 4 : 5) + (THIEF_MORE[lv.id] ?? 0);
+  const goals = lv.goals.filter((g) => g.type !== 'score' || lv.goals.length === 1);
+  if (!goals.some((g) => g.type === 'collect')) goals.push({ type: 'collect', kind: (lv.id * 3) % lv.kinds, count: 14 + Math.floor(area / 4) });
+  const out: Level = { ...lv, goals: [{ type: 'thief', count }, ...goals.filter((g) => g.type !== 'score')] };
+  trimGoals(out, ['thief', 'collect']);
+  return out;
+}
+
+const shrink = (g: Goal, f: number): Goal =>
+  g.type === 'collect' ? { ...g, count: Math.max(6, Math.round(g.count * f)) } : g.type === 'score' ? { ...g, target: Math.round((g.target * f) / 100) * 100 } : g.type === 'power' ? { ...g, count: Math.max(1, Math.round(g.count * f)) } : g;
+const NOT_STAGED: Goal['type'][] = ['junk', 'yoshi', 'thief', 'boss', 'merge'];
+/** Two-part levels whose part 2 played too hard (sim bot): extra moves for part 2. */
+const STAGE_EXTRA: Record<number, number> = { 34: 12, 44: 6, 84: -12, 154: 6, 204: 4, 234: -8, 244: 10 };
+/** ...and ones that were easy even at 18 moves: part 2 keeps two goals. */
+const STAGE_FULL = new Set<number>([84, 184, 234]);
+/** ...and ones whose part 1 was the hard part: part 1 keeps one goal. */
+const STAGE_LIGHT = new Set<number>([34]);
+
+/** Two-part level: part 1 is the level itself, a bit shorter; part 2 borrows the board of a nearby level. */
+function stagedLevel(lv: Level): Level {
+  if (lv.goals.some((g) => NOT_STAGED.includes(g.type))) return lv;
+  let donor: Level | undefined;
+  for (const d of [-2, -3, -1, -4, 2, 3]) {
+    const cand = BASE_LEVELS[lv.id - 1 + d];
+    if (cand && !cand.goals.some((g) => NOT_STAGED.includes(g.type)) && LAYERS.some((k) => cand[k])) { donor = cand; break; }
+  }
+  if (!donor) return lv;
+  // Part 2 is a short, sharp board: one goal (its first obstacle, or a smaller collect goal).
+  const goals2 = donor.goals.filter((g) => g.type !== 'score').map((g) => shrink(g, 0.6)).slice(0, STAGE_FULL.has(lv.id) ? 2 : 1);
+  if (!goals2.length) return lv;
+  const stage2: Stage = { goals: goals2, moves: Math.max(12, Math.round(donor.moves * 0.8)) + (STAGE_EXTRA[lv.id] ?? 0) };
+  for (const k of LAYERS) if (donor[k]) (stage2 as unknown as Record<string, unknown>)[k] = donor[k];
+  // A square part 1 gets a shaped part 2 (when one fits), so the new board looks new.
+  if (!lv.shape) {
+    const sh = shapedLevel({ ...donor, id: lv.id }).shape;
+    if (sh) stage2.shape = sh;
+  }
+  // Part 1 keeps two goals at most: two boards' worth of goals is plenty.
+  const out: Level = { ...lv, goals: lv.goals.map((g) => shrink(g, 0.6)), stage2 };
+  trimGoals(out, [], STAGE_LIGHT.has(lv.id) ? 1 : 2);
+  return out;
+}
+
+const SURPRISES: SurpriseKind[] = ['treats', 'bark', 'moves', 'micah'];
+function surpriseFor(lv: Level): Surprise {
+  const kind = lv.goals.some((g) => g.type === 'mud') && lv.id % 3 === 0 ? 'mud' : SURPRISES[lv.id % SURPRISES.length];
+  return { at: Math.max(3, Math.round(lv.moves * 0.4)), kind };
+}
+
+/** Sim-tuned moves and stars for the levels above (wins over MERGE_TUNED and TUNED). */
+const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, number]; hp?: number }> = {
+  11: { moves: 23, stars: [2900, 6500, 7900] },
+  12: { moves: 44, stars: [4300, 9600, 12000] },
+  16: { moves: 30, stars: [5000, 11100, 16100] },
+  19: { moves: 44, stars: [3100, 6800, 7900] },
+  22: { moves: 21, stars: [1900, 4200, 5400] },
+  24: { moves: 29, stars: [4000, 8900, 11100] },
+  26: { moves: 18, stars: [2300, 5100, 6200] },
+  29: { moves: 45, stars: [2400, 5300, 6000] },
+  31: { moves: 21, stars: [2900, 6400, 7800] },
+  32: { moves: 45, stars: [4700, 10500, 12500] },
+  34: { moves: 36, stars: [6700, 14900, 17300] },
+  36: { moves: 29, stars: [5100, 11300, 14700] },
+  39: { moves: 43, stars: [3500, 7800, 8800] },
+  42: { moves: 27, stars: [2300, 5100, 6100] },
+  44: { moves: 45, stars: [5900, 13100, 15100] },
+  49: { moves: 45, stars: [4500, 9900, 12500] },
+  51: { moves: 33, stars: [3200, 7100, 8200] },
+  52: { moves: 18, stars: [2400, 5300, 6500] },
+  54: { moves: 45, stars: [6600, 14700, 17500] },
+  56: { moves: 45, stars: [4100, 9200, 11300] },
+  59: { moves: 35, stars: [4200, 9400, 11600] },
+  62: { moves: 18, stars: [2000, 4500, 6300] },
+  64: { moves: 34, stars: [4500, 10100, 12300] },
+  66: { moves: 27, stars: [2800, 6200, 8200] },
+  69: { moves: 33, stars: [4000, 8900, 9600] },
+  71: { moves: 29, stars: [3200, 7000, 9200] },
+  72: { moves: 26, stars: [2800, 6200, 8200] },
+  74: { moves: 45, stars: [7400, 16400, 19800] },
+  76: { moves: 20, stars: [2400, 5400, 6800] },
+  79: { moves: 37, stars: [4900, 10800, 11900] },
+  82: { moves: 20, stars: [2300, 5200, 6200] },
+  84: { moves: 18, stars: [2700, 6000, 7600] },
+  86: { moves: 25, stars: [3200, 7000, 8500] },
+  89: { moves: 20, stars: [2200, 4800, 6000] },
+  91: { moves: 22, stars: [2600, 5900, 7800] },
+  92: { moves: 18, stars: [2300, 5100, 6600] },
+  94: { moves: 19, stars: [4300, 9600, 11600] },
+  96: { moves: 18, stars: [2300, 5000, 6600] },
+  99: { moves: 29, stars: [3400, 7500, 8800] },
+  102: { moves: 43, stars: [2700, 6000, 7400] },
+  104: { moves: 30, stars: [4200, 9400, 11500] },
+  109: { moves: 44, stars: [5900, 13000, 16000] },
+  111: { moves: 21, stars: [3000, 6600, 8200] },
+  112: { moves: 18, stars: [4000, 8900, 11200] },
+  114: { moves: 31, stars: [5500, 12100, 16400] },
+  116: { moves: 29, stars: [5400, 12000, 15500] },
+  119: { moves: 22, stars: [4600, 10200, 14200] },
+  121: { moves: 26, stars: [2800, 6200, 7900] },
+  122: { moves: 29, stars: [2100, 4600, 5600] },
+  124: { moves: 43, stars: [5600, 12400, 14800] },
+  129: { moves: 35, stars: [3500, 7700, 9800] },
+  131: { moves: 21, stars: [2900, 6400, 8000] },
+  132: { moves: 24, stars: [1800, 3900, 4600] },
+  134: { moves: 35, stars: [4300, 9500, 11300] },
+  136: { moves: 20, stars: [2800, 6200, 7500] },
+  139: { moves: 32, stars: [4900, 10800, 13700] },
+  142: { moves: 18, stars: [2000, 4400, 5400] },
+  144: { moves: 38, stars: [5100, 11300, 13900] },
+  146: { moves: 21, stars: [2700, 6000, 7500] },
+  149: { moves: 43, stars: [5000, 11100, 12200] },
+  152: { moves: 18, stars: [1800, 4100, 5000] },
+  154: { moves: 45, stars: [5300, 11800, 14200] },
+  156: { moves: 30, stars: [3600, 8000, 9600] },
+  159: { moves: 29, stars: [2700, 6000, 7600] },
+  161: { moves: 28, stars: [3100, 6900, 8500] },
+  162: { moves: 20, stars: [4000, 8900, 11100] },
+  164: { moves: 36, stars: [5300, 11700, 13700] },
+  166: { moves: 21, stars: [2700, 6100, 7400] },
+  169: { moves: 31, stars: [2600, 5700, 8000] },
+  171: { moves: 25, stars: [4800, 10700, 14400] },
+  172: { moves: 21, stars: [4100, 9100, 12600] },
+  174: { moves: 36, stars: [5000, 11200, 14100] },
+  176: { moves: 30, stars: [3900, 8600, 10500] },
+  179: { moves: 39, stars: [5500, 12200, 13300] },
+  181: { moves: 45, stars: [4400, 9800, 12100] },
+  182: { moves: 24, stars: [2500, 5600, 6900] },
+  184: { moves: 26, stars: [5800, 13000, 15200] },
+  186: { moves: 28, stars: [3400, 7700, 9000] },
+  189: { moves: 34, stars: [4600, 10300, 12700] },
+  191: { moves: 21, stars: [2700, 6000, 7500] },
+  192: { moves: 20, stars: [2600, 5800, 7200] },
+  194: { moves: 34, stars: [5000, 11100, 14900] },
+  196: { moves: 22, stars: [2900, 6500, 8200] },
+  199: { moves: 30, stars: [4700, 10500, 13500] },
+  201: { moves: 24, stars: [2900, 6400, 8100] },
+  202: { moves: 18, stars: [1800, 4000, 4900] },
+  204: { moves: 45, stars: [5900, 13100, 14500] },
+  206: { moves: 28, stars: [3500, 7900, 9700] },
+  209: { moves: 35, stars: [3100, 6900, 9500] },
+  211: { moves: 28, stars: [3100, 6900, 8800] },
+  212: { moves: 18, stars: [1700, 3800, 4500] },
+  214: { moves: 24, stars: [3200, 7200, 9500] },
+  216: { moves: 32, stars: [3900, 8600, 10300] },
+  219: { moves: 37, stars: [5100, 11300, 14000] },
+  221: { moves: 25, stars: [3000, 6800, 8200] },
+  222: { moves: 18, stars: [2000, 4400, 5500] },
+  224: { moves: 20, stars: [3000, 6600, 7900] },
+  226: { moves: 28, stars: [3400, 7500, 9500] },
+  229: { moves: 40, stars: [4100, 9200, 10800] },
+  231: { moves: 20, stars: [2600, 5700, 7200] },
+  232: { moves: 20, stars: [2000, 4500, 5400] },
+  234: { moves: 18, stars: [2700, 5900, 7400] },
+  236: { moves: 30, stars: [4000, 8800, 10500] },
+  239: { moves: 32, stars: [3000, 6600, 8000] },
+  241: { moves: 32, stars: [6100, 13500, 16400] },
+  242: { moves: 39, stars: [3300, 7300, 8200] },
+  244: { moves: 45, stars: [7300, 16200, 18400] },
+  246: { moves: 30, stars: [3800, 8400, 10200] },
+  249: { moves: 39, stars: [3500, 7900, 10300] },
+};
+
 /** Which levels get a boss or a shape. */
 export const isBossId = (id: number) => id % 5 === 0;
 export const isShapedId = (id: number) => id > 10 && id % 5 >= 2;
@@ -918,12 +1153,16 @@ export const isShapedId = (id: number) => id > 10 && id % 5 >= 2;
 export const LEVELS: Level[] = BASE_LEVELS.map((lv) => {
   let out = isBossId(lv.id) ? bossLevel(lv) : isShapedId(lv.id) ? shapedLevel(lv) : lv;
   if (isMergeId(lv.id)) out = mergeLevel(out);
-  const t = MERGE_TUNED[lv.id] ?? TUNED[lv.id];
+  if (isYoshiId(lv.id)) out = yoshiLevel(out);
+  else if (isThiefId(lv.id)) out = thiefLevel(out);
+  else if (isStagedId(lv.id)) out = stagedLevel(out);
+  const t = VARIETY_TUNED[lv.id] ?? MERGE_TUNED[lv.id] ?? TUNED[lv.id];
   if (t) {
     out.moves = t.moves;
     out.stars = t.stars;
     if (t.hp && out.boss) out.boss.hp = t.hp;
   }
+  if (isSurpriseId(lv.id) && !out.boss) out.surprise = surpriseFor(out);
   return out;
 });
 

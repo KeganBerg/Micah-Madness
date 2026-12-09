@@ -51,7 +51,9 @@ import {
   isBossCell,
   isHole,
   newBox,
+  isYoshi,
 } from './board';
+import { STEAL_EVERY, dropYoshi, muddyPaws, placeYoshi, surprisePieces, thiefArrives, thiefAt, thiefShooed, thiefSteals, yoshiAtBottom, yoshiHops, yoshiIn } from './characters';
 import { BOSSES, bossSvg } from './bosses';
 import { BOOSTER_ICONS, BUBBLE_OVERLAY, BURR_OVERLAY, KINDS, UI, YARN_OVERLAY, parcelSVG, svg } from './art';
 import { backdropHTML } from './backdrop';
@@ -61,7 +63,7 @@ import { rainyDay } from './living';
 import { startArrange } from './arrange';
 import { noahsArk, owlSVG, sceneryHTML, wireScenery } from './scenery';
 import { canRest, carries, clearSome, headStart, restAfterLoss, washSome } from './rested';
-import { FIRST_MERGE, LEVELS, ZONES, boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCount, type BossId, type Goal, type Level, type Power } from './levels';
+import { FIRST_MERGE, FIRST_STAGED, FIRST_THIEF, FIRST_YOSHI, LEVELS, ZONES, boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCount, type BossId, type Goal, type Level, type Power } from './levels';
 import {
   BOOSTERS,
   DAILY_REWARDS,
@@ -86,16 +88,16 @@ import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type Y
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
 import { ADVENT_STAR, NEW_YEAR_HAT, PER_PRESENT, claimWrapUp, newYearNight, wrapUpDue, type WrapUp } from './newyear';
-import { chaseText, finishChase } from './squirrel';
+import { SQUIRREL_SVG, chaseText, finishChase } from './squirrel';
 import { claimDig, digSpot, digState, ensureBuried, moundSVG, prizeText } from './dig';
 import { CARE, CARE_ICONS, careLine, careOpen, careToday, doCare } from './care';
 import { YOSHI_YARD } from './yoshi';
 import { BUTTERCUP_YARD } from './buttercup';
-import { CHARGE, FRIEND_HEART as HEART, HELPERS, HELPS_PER_LEVEL, addCharge, helperCells, helperFace, helperSvg, helperTurn, helpersOpen } from './helpers';
+import { CHARGE, FRIEND_HEART as HEART, HELPERS, HELPS_PER_LEVEL, YOSHI_SVG, addCharge, helperCells, helperFace, helperSvg, helperTurn, helpersOpen } from './helpers';
 import { runLaunch } from './launch';
 import { floatLabel, installTapFx, pop, pressDown, pressUp, replay } from './tap';
 import { BADGES, awardBadges, bump, isEarned, type Badge } from './badges';
-import { playMusic, setHolidayMusic, setMusic, setRain, setRelaxMusic, setSound, sfx } from './sound';
+import { playMusic, setTension, setHolidayMusic, setMusic, setRain, setRelaxMusic, setSound, sfx } from './sound';
 import { callout, confetti, confettiRain, countUp, glow, hearts, hype, ring, shakeBoard } from './juice';
 import { canVibrate, haptic, setHaptics } from './haptics';
 import { shareCard } from './share';
@@ -237,9 +239,13 @@ function goalIcon(goal: Goal): string {
   if (goal.type === 'burrs') return svg(BOOSTER_ICONS.burrs, 'goal-icon');
   if (goal.type === 'power') return svg(BOOSTER_ICONS[goal.power], 'goal-icon');
   if (goal.type === 'boss') return bossSvg(bossNow, 'goal-icon boss-icon');
+  if (goal.type === 'yoshi') return `<span class="goal-char">${helperFace('yoshi')}</span>`;
+  if (goal.type === 'thief') return `<span class="goal-char">${THIEF_FACE}</span>`;
   if (goal.type === 'merge') return `<span class="goal-tier tier-${goal.tier}">${svg(KINDS[goal.kind].svg, 'goal-icon')}</span>`;
   return `<span class="goal-score">${UI.star}</span>`;
 }
+/** The squirrel thief's face, for her goal chip. */
+const THIEF_FACE = `<svg viewBox="-12 -26 34 32" aria-hidden="true">${SQUIRREL_SVG}</svg>`;
 /** Merge levels: what a piece is called at each size. */
 const TIER_NAMES = ['', '', 'Big', 'Golden'];
 const POWER_NAMES: Record<Power, [string, string]> = {
@@ -258,6 +264,8 @@ function goalText(goal: Goal): string {
   if (goal.type === 'boxes') return 'Tear open every parcel';
   if (goal.type === 'burrs') return 'Pick out every burr';
   if (goal.type === 'boss') return `Chase off ${BOSSES[bossNow].name}`;
+  if (goal.type === 'yoshi') return `Bring Yoshi down ${goal.count} times`;
+  if (goal.type === 'thief') return `Shoo the squirrel ${goal.count} times`;
   if (goal.type === 'power') return `Make ${goal.count} ${POWER_NAMES[goal.power][goal.count === 1 ? 0 : 1]}`;
   if (goal.type === 'merge') return `Merge ${goal.count} ${TIER_NAMES[goal.tier].toLowerCase()} ${(goal.count === 1 ? KINDS[goal.kind].name : KINDS[goal.kind].plural).toLowerCase()}`;
   return `Score ${goal.target.toLocaleString()} points`;
@@ -267,6 +275,9 @@ const PAW_POINTER = `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="62" rx="20"
 
 /** One tip the first time a mechanic appears, so the difficulty ramps with the teaching. */
 const TIPS: Record<number, string> = {
+  [FIRST_YOSHI]: 'Bring Yoshi down! Clear the pieces under her. At the bottom she hops home.',
+  [FIRST_THIEF]: 'A squirrel steals pieces you need! Match right beside her to shoo her off.',
+  [FIRST_STAGED]: 'Two-part level! Finish the goals and a new board rolls in.',
   [FIRST_MERGE]: 'Merge level! Tap a piece, then tap one just like it. They join into a bigger one.',
   33: 'Two big pieces merge into a golden one. Two golden ones make Micah!',
   1: 'Drag a piece onto a neighbour to swap them. Three or more in a line clears them.',
@@ -1419,13 +1430,14 @@ function showLevelIntro(level: Level): void {
     `
     <div class="modal-head">
       ${micahImg('modal-avatar micah-idle')}
-      <div><p class="eyebrow">${isWinterLevel(level) ? 'Micah\u2019s Winter' : isArkLevel(level) ? 'Noah\u2019s Ark' : isDailyLevel(level) ? dailyDate() : isEndlessLevel(level) ? 'Endless Walk' : zone.name}${level.merge ? ' \u00b7 Merge level' : ''}</p><h2>${levelTitle(level)}</h2></div>
+      <div><p class="eyebrow">${isWinterLevel(level) ? 'Micah\u2019s Winter' : isArkLevel(level) ? 'Noah\u2019s Ark' : isDailyLevel(level) ? dailyDate() : isEndlessLevel(level) ? 'Endless Walk' : zone.name}${level.merge ? ' \u00b7 Merge level' : level.stage2 ? ' \u00b7 Two parts' : ''}</p><h2>${levelTitle(level)}</h2></div>
       <button class="close" aria-label="Close">${UI.close}</button>
     </div>
     <section>
       <h3>Goal</h3>
       <ul class="goal-list">${level.goals.map((g) => `<li>${goalIcon(g)}<span>${goalText(g)}</span></li>`).join('')}</ul>
-      <p class="meta-row">You have <b>${level.moves} moves</b>${save.best[level.id] ? ` · Best score <b>${save.best[level.id].toLocaleString()}</b>` : ''}</p>
+      ${level.stage2 ? `<h3>Then part 2</h3><ul class="goal-list part2">${level.stage2.goals.map((g) => `<li>${goalIcon(g)}<span>${goalText(g)}</span></li>`).join('')}</ul>` : ''}
+      <p class="meta-row">You have <b>${level.moves} moves</b>${level.stage2 ? `<span>(+${level.stage2.moves} in part 2)</span>` : ''}${save.best[level.id] ? ` · Best score <b>${save.best[level.id].toLocaleString()}</b>` : ''}</p>
     </section>
     ${TIPS[level.id] || level.merge ? `<p class="tip"><b>Tip</b>${TIPS[level.id] ?? 'Tap a piece, then one just like it, to merge them.'}</p>` : ''}
     ${restableLevel(level) && save.rest?.[level.id]?.some((p) => p > 0) ? '<p class="rest-note">Micah\u2019s rested. Goals start partly done.</p>' : ''}
@@ -2200,7 +2212,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   const soap: boolean[][] = Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => level.bubbles?.[r]?.[c] === 'b'));
   // Parcels sit on the board like pieces but are too heavy to swap.
   placeBoxes(grid, level.boxes);
-  const locked = (r: number, c: number) => yarn[r][c] || soap[r][c] || burr[r][c] || isBox(grid[r][c]) || isFixed(grid[r][c]);
+  const locked = (r: number, c: number) => yarn[r][c] || soap[r][c] || burr[r][c] || isBox(grid[r][c]) || isFixed(grid[r][c]) || !!grid[r][c]?.thief;
   if ((level.boxes || level.burrs || level.shape || level.boss) && !hasMove(grid, locked)) shuffle(grid);
   let moves = level.moves;
   let score = 0;
@@ -2229,6 +2241,8 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   let lastGoalsHtml = '';
   let lastToolsHtml = '';
   let lastFriendHtml = '';
+  let wasTense = false;
+  let movesShown = level.moves;
   let hintTimer = 0;
   // A level counts as lost until it is won, so quitting or closing the tab ends the streak too.
   const streakAtStart = save.winStreak;
@@ -2238,12 +2252,13 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   const totalMud = mudCount(level);
   const totalYarn = yarnCount(level);
   const remaining = level.goals.map((g) =>
-    g.type === 'collect' || g.type === 'power' || g.type === 'junk' || g.type === 'merge' ? g.count : g.type === 'mud' ? totalMud : g.type === 'yarn' ? totalYarn : g.type === 'leaves' ? leafCount(level) : g.type === 'bubbles' ? bubbleCount(level) : g.type === 'boxes' ? boxTotal(level) : g.type === 'burrs' ? burrCount(level) : g.type === 'boss' ? level.boss?.hp ?? 0 : g.target,
+    g.type === 'collect' || g.type === 'power' || g.type === 'junk' || g.type === 'merge' || g.type === 'yoshi' || g.type === 'thief' ? g.count : g.type === 'mud' ? totalMud : g.type === 'yarn' ? totalYarn : g.type === 'leaves' ? leafCount(level) : g.type === 'bubbles' ? bubbleCount(level) : g.type === 'boxes' ? boxTotal(level) : g.type === 'burrs' ? burrCount(level) : g.type === 'boss' ? level.boss?.hp ?? 0 : g.target,
   );
   const syncBurrs = () => level.goals.forEach((g, i) => g.type === 'burrs' && (remaining[i] = burrsLeft()));
   const syncLeaves = () => level.goals.forEach((g, i) => g.type === 'leaves' && (remaining[i] = leavesLeft()));
   // Gentle losing: after a try that ran out of moves, Micah wakes up rested and the goals start partly done.
-  const restable = restableLevel(level);
+  // A two-part level starts from scratch each try (a head start can't tell the parts apart).
+  const restable = restableLevel(level) && !level.stage2;
   const totals = [...remaining];
   const restPcts = restable ? save.rest?.[level.id] ?? [] : [];
   let rested = false;
@@ -2265,6 +2280,22 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   const junkWant = () => (junkGoal < 0 ? 0 : Math.min(level.junk ?? 2, Math.max(0, remaining[junkGoal])));
   if (junkGoal >= 0) placeJunk(grid, junkWant(), JUNK_ITEMS.length);
   let junkSaid = 0;
+  // Bring Yoshi down: she rides the board to the bottom row, then hops home.
+  const yoshiGoal = level.goals.findIndex((g) => g.type === 'yoshi');
+  const yoshiWant = () => (yoshiGoal < 0 ? 0 : Math.min(level.yoshi ?? 1, Math.max(0, remaining[yoshiGoal])));
+  if (yoshiGoal >= 0) placeYoshi(grid, yoshiWant());
+  // The squirrel thief sits on a piece you need and pockets it if you leave her be.
+  const thiefGoal = level.goals.findIndex((g) => g.type === 'thief');
+  const wantedKinds = () => level.goals.flatMap((g, i) => (g.type === 'collect' && remaining[i] > 0 ? [g.kind] : []));
+  const thiefBlocked = (r: number, c: number) => yarn[r][c] || soap[r][c] || burr[r][c];
+  if (thiefGoal >= 0) thiefArrives(grid, wantedKinds(), thiefBlocked);
+  let shooedThisMove = false;
+  let sinceSteal = 0;
+  let stealSaid = 0;
+  // Two-part levels and mid-level surprises.
+  const twoPart = !!level.stage2;
+  let part = 1;
+  let movesMade = 0;
 
   // Pre-level boosters: drop specials onto random cells.
   const randomCell = (): Pos => {
@@ -2318,6 +2349,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   // Leaving the level (back arrow, map, replay) stops its timers and resize watching.
   mount(screen, () => {
     over = true;
+    setTension(false);
     clearHint();
     ro.disconnect();
   });
@@ -2357,6 +2389,22 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
         f.style.left = `${(c / COLS) * 100}%`;
         f.style.top = `${(r / ROWS) * 100}%`;
         boardEl.append(f);
+      }
+  }
+  /** Part 2 of a two-part level: redraw the board's outline and every cell's mud and leaves. */
+  function drawCells() {
+    boardEl.querySelectorAll('.cell-frame').forEach((e) => e.remove());
+    boardEl.classList.toggle('shaped', !!level.shape);
+    for (let r = ROWS - 1; r >= 0; r--)
+      for (let c = COLS - 1; c >= 0; c--) {
+        if (level.shape && level.shape[r][c] === '#') {
+          const f = document.createElement('div');
+          f.className = 'cell-frame';
+          f.style.left = `${(c / COLS) * 100}%`;
+          f.style.top = `${(r / ROWS) * 100}%`;
+          boardEl.prepend(f);
+        }
+        cellEls[r][c].className = `cell ${isHole(grid[r][c]) ? 'hole' : ''} ${(r + c) % 2 ? 'alt' : ''} ${mud[r][c] ? 'mud' : ''} ${mud[r][c] > 1 ? 'deep' : ''} ${leaf[r][c] ? 'leafy' : ''}`;
       }
   }
   // Cell backgrounds (including mud layer).
@@ -2524,12 +2572,13 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   const specialClass = (s: Special) => (s === 'none' ? '' : `sp-${s}`);
   // Micah keeps her picture even after a combo spends her power (kind -1 has no regular art).
   const tileInner = (t: Tile) =>
-    isJunk(t) ? svg(JUNK_ITEMS[t.junk ?? 0].svg, 'piece') : isBox(t) ? svg(parcelSVG((t.box ?? 1) > 1), 'piece') : t.special === 'micah' || !KINDS[t.kind] ? micahImg('piece') : svg(KINDS[t.kind].svg, 'piece');
+    (t.thief ? `<span class="thief" aria-hidden="true"><svg viewBox="-16 -24 40 32">${SQUIRREL_SVG}</svg></span>` : '') +
+    (isYoshi(t) ? `<span class="piece yoshi-piece">${YOSHI_SVG}</span>` : isJunk(t) ? svg(JUNK_ITEMS[t.junk ?? 0].svg, 'piece') : isBox(t) ? svg(parcelSVG((t.box ?? 1) > 1), 'piece') : t.special === 'micah' || !KINDS[t.kind] ? micahImg('piece') : svg(KINDS[t.kind].svg, 'piece'));
 
   function makeTileEl(t: Tile): HTMLDivElement {
     const el = document.createElement('div');
     const tier = tierOf(t);
-    el.className = `tile ${specialClass(t.special)} ${isJunk(t) ? 'junk' : ''} ${isBox(t) ? 'parcel' : ''} ${tier > 1 ? `tier-${tier}` : ''}`;
+    el.className = `tile ${specialClass(t.special)} ${isJunk(t) ? 'junk' : ''} ${isYoshi(t) ? 'yoshi-tile' : ''} ${t.thief ? 'has-thief' : ''} ${isBox(t) ? 'parcel' : ''} ${tier > 1 ? `tier-${tier}` : ''}`;
     el.innerHTML =
       (tier > 1 ? '<span class="tier-glow"></span>' : '') +
       tileInner(t) +
@@ -2539,6 +2588,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     el.dataset.special = t.special;
     el.dataset.kind = String(t.kind);
     el.dataset.box = String(t.box ?? 0);
+    el.dataset.thief = t.thief ? '1' : '';
     boardEl.append(el);
     tileEls.set(t.id, el);
     return el;
@@ -2548,7 +2598,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   }
   function syncTileEl(t: Tile, r: number, c: number) {
     let el = tileEls.get(t.id);
-    if (!el || el.dataset.special !== t.special || el.dataset.kind !== String(t.kind) || el.dataset.box !== String(t.box ?? 0) || el.dataset.tier !== String(tierOf(t))) {
+    if (!el || el.dataset.special !== t.special || el.dataset.kind !== String(t.kind) || el.dataset.box !== String(t.box ?? 0) || el.dataset.thief !== (t.thief ? '1' : '') || el.dataset.tier !== String(tierOf(t))) {
       el?.remove();
       el = makeTileEl(t);
     }
@@ -2616,6 +2666,18 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   function renderHud() {
     screen.querySelector('.moves-val')!.textContent = String(moves);
     screen.querySelector('.moves')!.classList.toggle('low', moves <= 5);
+    // Last moves: the board's frame glows, the music picks up, and Micah counts them down.
+    const tense = moves <= 5 && moves > 0 && !over;
+    if (tense !== wasTense) {
+      wasTense = tense;
+      boardWrap.classList.toggle('tense', tense);
+      setTension(tense);
+    }
+    if (!over && moves < movesShown) {
+      if (moves === 5) callout(boardEl, '5 moves left!', 1, '');
+      else if (moves === 1) (callout(boardEl, 'Last move!', 2, ''), say('Make it count!', 'big'));
+    }
+    movesShown = moves;
     countUp(screen.querySelector<HTMLElement>('.score-val')!, score);
     (screen.querySelector('.star-fill') as HTMLElement).style.width = `${Math.min(100, (score / level.stars[2]) * 100)}%`;
     screen.querySelectorAll<HTMLElement>('.star-bar i').forEach((s, i) => s.classList.toggle('on', score >= level.stars[i]));
@@ -2632,11 +2694,12 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     }
     // Only rebuild the goal chips and item bar when something on them changed, so their
     // animations (a goal ticking off) can play out and phones skip needless redraws.
+    if (twoPart) screen.querySelector('.hud .stat small')!.textContent = `Part ${part}/2`;
     const goalsHtml = level.goals
       .map((g, i) => {
         const left = Math.max(0, g.type === 'score' ? g.target - score : remaining[i]);
         const done = left === 0;
-        const what = g.type === 'score' ? 'points to go' : g.type === 'collect' ? `${KINDS[g.kind].plural.toLowerCase()} to go` : g.type === 'mud' ? (snowy ? 'snow drifts left' : 'mud patches left') : g.type === 'yarn' ? 'yarn balls left' : g.type === 'leaves' ? 'leaves left' : g.type === 'bubbles' ? 'bubbles left' : g.type === 'junk' ? 'junk to eat' : g.type === 'boxes' ? 'parcels left' : g.type === 'burrs' ? 'burrs left' : g.type === 'boss' ? 'health left' : g.type === 'merge' ? `${TIER_NAMES[g.tier].toLowerCase()} ${KINDS[g.kind].plural.toLowerCase()} to merge` : `${POWER_NAMES[g.power][1]} to make`;
+        const what = g.type === 'score' ? 'points to go' : g.type === 'collect' ? `${KINDS[g.kind].plural.toLowerCase()} to go` : g.type === 'mud' ? (snowy ? 'snow drifts left' : 'mud patches left') : g.type === 'yarn' ? 'yarn balls left' : g.type === 'leaves' ? 'leaves left' : g.type === 'bubbles' ? 'bubbles left' : g.type === 'junk' ? 'junk to eat' : g.type === 'boxes' ? 'parcels left' : g.type === 'burrs' ? 'burrs left' : g.type === 'boss' ? 'health left' : g.type === 'yoshi' ? 'Yoshis to bring down' : g.type === 'thief' ? 'squirrels to shoo' : g.type === 'merge' ? `${TIER_NAMES[g.tier].toLowerCase()} ${KINDS[g.kind].plural.toLowerCase()} to merge` : `${POWER_NAMES[g.power][1]} to make`;
         return `<div class="goal ${done ? 'done' : ''}" role="img" aria-label="${done ? `${goalText(g)}: done` : `${left.toLocaleString()} ${what}`}">${goalIcon(g)}<b>${done ? UI.check : g.type === 'score' ? left.toLocaleString() : left}</b></div>`;
       })
       .join('');
@@ -2645,7 +2708,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       const wasDone = [...goalsEl.children].map((g) => g.classList.contains('done'));
       goalsEl.innerHTML = lastGoalsHtml = goalsHtml;
       [...goalsEl.children].forEach((g, i) => {
-        if (g.classList.contains('done') && wasDone.length && !wasDone[i]) replay(g, 'goal-pop');
+        if (g.classList.contains('done') && wasDone.length && !wasDone[i] && wasDone.length === goalsEl.children.length) replay(g, 'goal-pop');
       });
     }
     const toolsHtml = TOOL_ORDER
@@ -2739,6 +2802,8 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     await checkEnd();
   }
 
+  // Dev server only: lets a screenshot script find a legal move.
+  if (import.meta.env.DEV) Object.assign(window, { __findMove: () => findMove(grid, locked), __moves: (n: number) => ((moves = n), renderHud()) });
   const goalsMet = () => level.goals.every((g, i) => (g.type === 'score' ? score >= g.target : remaining[i] <= 0));
 
   function clearHint() {
@@ -2851,7 +2916,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       const res = computeClear(grid, preferredNow, forcedNow);
       if (res.cleared.size === 0) {
         // Once the board settles, Micah eats any junk that reached the bottom row.
-        if (!(await gulpJunk())) break;
+        if (!(await gulpJunk()) && !(await yoshiHome())) break;
         continue;
       }
       // Parcels beside the match (or in a blast) lose a layer; torn-open ones go with the match.
@@ -2907,6 +2972,18 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
         remaining[junkGoal] -= caught;
         bump(save, 'junk', caught);
         setTimeout(() => (sfx.crunch(), say(caught > 1 ? `Micah caught ${caught} pieces of junk mid-air!` : 'Micah caught it mid-air. Gulp!', 'big')), 150);
+      }
+      // A blast that catches Yoshi bounces her straight home.
+      const bounced = yoshiGoal >= 0 ? yoshiIn(grid, res.cleared) : 0;
+      if (bounced) {
+        remaining[yoshiGoal] -= bounced;
+        bump(save, 'yoshiHome', bounced);
+        setTimeout(() => (sfx.hop(), say('Boing! Yoshi bounced home.', 'big')), 150);
+      }
+      // A match on the squirrel's piece or right beside it shoos her off.
+      if (thiefGoal >= 0 && remaining[thiefGoal] > 0) {
+        const at = thiefAt(grid);
+        if (at && thiefShooed(at, res.cleared)) shooThief(at);
       }
       level.goals.forEach((g, i) => {
         if (g.type === 'collect') remaining[i] -= res.collected[g.kind];
@@ -3035,6 +3112,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   async function fall() {
     const drops = applyGravity(grid, Math.random, kinds);
     throwJunk(grid, drops, junkWant(), JUNK_ITEMS.length);
+    if (dropYoshi(grid, drops, yoshiWant()).length) setTimeout(() => say('Here comes Yoshi!'), 200);
     for (const d of drops) {
       let el = tileEls.get(d.tile.id);
       if (!el) {
@@ -3088,6 +3166,211 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     return eat.length;
   }
 
+  /** Yoshi made it to the bottom row: she hops home to her hidey. Returns how many did. */
+  async function yoshiHome(): Promise<number> {
+    if (yoshiGoal < 0) return 0;
+    const home = yoshiAtBottom(grid);
+    if (!home.length) return 0;
+    sfx.hop();
+    haptic.pop(1);
+    for (const [r, c] of home) {
+      tileEls.get(grid[r][c]!.id)?.classList.add('hop-home');
+      ring(boardEl, ((c + 0.5) / COLS) * 100, ((r + 0.5) / ROWS) * 100, '#9aa0a8', 1);
+    }
+    remaining[yoshiGoal] -= home.length;
+    score += home.length * 200;
+    bump(save, 'yoshiHome', home.length);
+    hearts(mascot, 2);
+    say(remaining[yoshiGoal] > 0 ? 'Yoshi made it home!' : 'All home. Good girl, Yoshi!', 'big');
+    renderHud();
+    await wait(420);
+    for (const [r, c] of home) {
+      const t = grid[r][c]!;
+      tileEls.get(t.id)?.remove();
+      tileEls.delete(t.id);
+      grid[r][c] = null;
+    }
+    const doneNow = level.goals.filter((g, i) => (g.type === 'score' ? score >= g.target : remaining[i] <= 0)).length;
+    if (doneNow > goalsDone) {
+      goalsDone = doneNow;
+      sfx.goal();
+    }
+    await fall();
+    return home.length;
+  }
+
+  /** A match beside the squirrel: she drops her piece and scampers off the board. */
+  function shooThief(at: Pos) {
+    const t = grid[at[0]][at[1]]!;
+    t.thief = false;
+    remaining[thiefGoal]--;
+    bump(save, 'shoos');
+    shooedThisMove = true;
+    sinceSteal = 0;
+    score += 200;
+    sfx.squirrel();
+    const run = document.createElement('div');
+    run.className = 'thief-run';
+    run.innerHTML = `<svg viewBox="-16 -24 40 32">${SQUIRREL_SVG}</svg>`;
+    placeEl(run, at[0], at[1]);
+    boardEl.append(run);
+    setTimeout(() => run.remove(), 700);
+    const el = tileEls.get(t.id);
+    el?.querySelector('.thief')?.remove();
+    el?.classList.remove('has-thief', 'thief-eyes', 'thief-in');
+    if (el) el.dataset.thief = '';
+    say(remaining[thiefGoal] > 0 ? 'Shoo! Off you go!' : 'No more thieves. Good job!', 'big');
+  }
+
+  /** After each move: a new squirrel comes, or the one left alone steals her piece and hops on. */
+  async function thiefTurn() {
+    if (thiefGoal < 0 || remaining[thiefGoal] <= 0 || over || goalsMet()) return;
+    const at = thiefAt(grid);
+    if (!at) {
+      sinceSteal = 0;
+      const p = thiefArrives(grid, wantedKinds(), thiefBlocked);
+      if (p) {
+        renderAll();
+        tileEls.get(grid[p[0]][p[1]]!.id)?.classList.add('thief-in');
+      }
+      return;
+    }
+    if (shooedThisMove || ++sinceSteal < STEAL_EVERY) {
+      if (!shooedThisMove && sinceSteal === STEAL_EVERY - 1) tileEls.get(grid[at[0]][at[1]]!.id)?.classList.add('thief-eyes');
+      return;
+    }
+    sinceSteal = 0;
+    const old = grid[at[0]][at[1]]!;
+    const oldEl = tileEls.get(old.id);
+    oldEl?.classList.add('stolen');
+    sfx.whoosh();
+    await wait(260);
+    const { kind, to } = thiefSteals(grid, at, wantedKinds(), thiefBlocked);
+    oldEl?.remove();
+    tileEls.delete(old.id);
+    let back = false;
+    level.goals.forEach((g, i) => {
+      if (g.type === 'collect' && g.kind === kind && remaining[i] > 0 && remaining[i] < g.count) {
+        remaining[i]++;
+        back = true;
+      }
+    });
+    if (stealSaid++ < 2 || Math.random() < 0.4) say(back ? `The squirrel stole a ${KINDS[kind].name.toLowerCase()}! +1 to go.` : 'The squirrel nabbed a piece!', 'sad');
+    if (!to) say('The squirrel ran off with it.', 'sad');
+    renderAll();
+    renderHud();
+    await fall();
+    await cascade([]);
+  }
+
+  /** The mid-level surprise, once, partway through. */
+  async function surpriseTurn() {
+    const sp = level.surprise;
+    if (!sp || movesMade !== sp.at || over || goalsMet()) return;
+    await wait(150);
+    if (sp.kind === 'moves') {
+      moves += 3;
+      callout(boardEl, 'Surprise!', 2, '+3 moves');
+      say('Buttercup found 3 extra moves!', 'big');
+      sfx.goal();
+      renderHud();
+      return;
+    }
+    if (sp.kind === 'mud') {
+      const cells = muddyPaws(grid, mud, (r, c) => leaf[r][c]);
+      for (const [r, c] of cells) cellEls[r][c].classList.add('mud', 'tracked');
+      level.goals.forEach((g, i) => g.type === 'mud' && (remaining[i] += cells.length));
+      callout(boardEl, 'Muddy paws!', 1, '');
+      say('Oops! Micah tracked mud in.', 'sad');
+      sfx.splash();
+      renderHud();
+      return;
+    }
+    const cells = surprisePieces(grid, sp.kind, locked);
+    if (!cells.length) return;
+    callout(boardEl, 'Surprise!', 2, sp.kind === 'treats' ? 'Treat drop' : sp.kind === 'bark' ? 'Doorbell!' : 'Micah!');
+    say(sp.kind === 'treats' ? 'A treat drop! Two Zoomies.' : sp.kind === 'bark' ? 'Doorbell! A Big Bark.' : 'A Micah piece popped up!', 'big');
+    sfx.powerUp();
+    renderAll();
+    for (const [r, c] of cells) {
+      tileEls.get(grid[r][c]!.id)?.classList.add('born');
+      ring(boardEl, ((c + 0.5) / COLS) * 100, ((r + 0.5) / ROWS) * 100, '#ffc12e', 1);
+    }
+  }
+
+  /** Everything that happens after a move: the squirrel, a surprise, the boss. */
+  async function afterMove() {
+    movesMade++;
+    // Every other move Yoshi hops down a row on her own.
+    if (yoshiGoal >= 0 && remaining[yoshiGoal] > 0 && movesMade % 2 === 0 && !over && !goalsMet() && yoshiHops(grid, locked).length) {
+      sfx.hop();
+      renderAll();
+      await wait(280);
+      await cascade([]);
+    }
+    await thiefTurn();
+    await surpriseTurn();
+    if (!goalsMet()) await bossThrows();
+  }
+
+  /** Part 1 done: the board slides away and part 2's board rolls in, with more moves. */
+  async function nextStage() {
+    const st = level.stage2!;
+    part = 2;
+    undoSnap = null;
+    clearHint();
+    sfx.popper();
+    callout(boardEl, 'Part 1 done!', 3, 'Here comes part 2');
+    confetti(boardEl, 50, 50, 30, 1);
+    say('Part 2! A new board.', 'big');
+    await wait(700);
+    boardEl.classList.add('stage-out');
+    await wait(420);
+    const { goals, moves: bonus, ...layers } = st;
+    level = { ...level, mud: undefined, yarn: undefined, leaves: undefined, bubbles: undefined, boxes: undefined, burrs: undefined, ...layers, shape: st.shape, goals, stage2: undefined };
+    grid = createGrid(ROWS, COLS, Math.random, kinds);
+    placeHoles(grid, level.shape);
+    placeBoxes(grid, level.boxes);
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        mud[r][c] = mudDepth(level, r, c);
+        leaf[r][c] = level.leaves?.[r]?.[c] === 'l';
+        yarn[r][c] = level.yarn?.[r]?.[c] === 'y';
+        burr[r][c] = level.burrs?.[r]?.[c] === 'r';
+        soap[r][c] = level.bubbles?.[r]?.[c] === 'b';
+        for (const els of [yarnEls, burrEls, bubbleEls]) {
+          els[r][c]?.remove();
+          els[r][c] = null;
+        }
+        if (yarn[r][c]) yarnEls[r][c] = makeYarnEl(r, c);
+        if (burr[r][c]) burrEls[r][c] = makeBurrEl(r, c);
+        if (soap[r][c]) bubbleEls[r][c] = makeBubbleEl(r, c);
+      }
+    if (!hasMove(grid, locked)) shuffle(grid);
+    drawCells();
+    remaining.length = 0;
+    totals.length = 0;
+    for (const g of goals) {
+      const n = g.type === 'collect' || g.type === 'power' ? g.count : g.type === 'mud' ? mudCount(level) : g.type === 'yarn' ? yarnCount(level) : g.type === 'leaves' ? leafCount(level) : g.type === 'bubbles' ? bubbleCount(level) : g.type === 'boxes' ? boxTotal(level) : g.type === 'burrs' ? burrCount(level) : g.type === 'score' ? g.target : 0;
+      remaining.push(n);
+      totals.push(n);
+    }
+    goalsDone = 0;
+    moves += bonus;
+    for (const el of tileEls.values()) el.remove();
+    tileEls.clear();
+    renderAll();
+    for (const el of tileEls.values()) el.classList.add('born');
+    screen.querySelector('.goals')!.classList.toggle('many', goals.length > 2);
+    renderHud();
+    boardEl.classList.remove('stage-out');
+    boardEl.classList.add('stage-in');
+    sfx.whoosh();
+    await wait(450);
+    boardEl.classList.remove('stage-in');
+    say(`Part 2! +${bonus} moves.`, 'big');
+  }
+
   /** Put the board back in a playable state: fill any holes and redraw every piece. */
   function heal() {
     if (grid.some((row) => row.some((t) => !t))) applyGravity(grid, Math.random, kinds);
@@ -3132,6 +3415,10 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       haptic.bad();
       if (isBox(grid[a[0]][a[1]]) || isBox(grid[b[0]][b[1]])) {
         say('Too heavy to move. Match right beside it.', 'sad');
+        return;
+      }
+      if (grid[a[0]][a[1]]?.thief || grid[b[0]][b[1]]?.thief) {
+        say('The squirrel won\u2019t let go! Match right beside her.', 'sad');
         return;
       }
       if (burr[a[0]][a[1]] || burr[b[0]][b[1]]) {
@@ -3185,10 +3472,11 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       if (forced.length) renderAll();
       rakedThisMove = false;
       pickedThisMove = false;
+      shooedThisMove = false;
       await cascade([b, a], forced);
       if (!rakedThisMove && leavesLeft() > 0) blowLeaf();
       if (!pickedThisMove && burrsLeft() > 0) spreadBurr();
-      if (!goalsMet()) await bossThrows();
+      await afterMove();
     });
     if (legal) await checkEnd();
     armHint();
@@ -3251,6 +3539,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       sfx.swap();
       await wait(220);
       moves--;
+      shooedThisMove = false;
       if (moves === 5) sfx.warn();
       const made = mergePieces(grid, a, b);
       fromEl?.remove();
@@ -3290,7 +3579,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       // Leaves and burrs only spread after a swap, so a merge never makes them worse.
       await fall();
       await cascade([]);
-      if (!goalsMet()) await bossThrows();
+      await afterMove();
     });
     await checkEnd();
     armHint();
@@ -3495,8 +3784,19 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     await checkEnd();
   }
 
+  // Dev server only: finish this part's goals (to preview a two-part level's switch).
+  if (import.meta.env.DEV) (window as unknown as { __finishPart: () => Promise<void> }).__finishPart = async () => {
+    remaining.fill(0);
+    score = Math.max(score, ...level.goals.map((g) => (g.type === 'score' ? g.target : 0)));
+    await checkEnd();
+  };
   async function checkEnd() {
     if (over) return;
+    if (goalsMet() && level.stage2) {
+      await runLocked(nextStage);
+      armHint();
+      return;
+    }
     if (goalsMet()) {
       over = true;
       if (save.rest?.[level.id]) delete save.rest[level.id];
@@ -3968,8 +4268,8 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   const SPECIAL_NAMES: Record<Special, string> = { none: '', zoomRow: ' Zoomies, clears its row', zoomCol: ' Zoomies, clears its column', bark: ' Big Bark', micah: '' };
   const describe = ([r, c]: Pos) => {
     const t = grid[r][c];
-    const what = !t ? 'empty' : isJunk(t) ? `${JUNK_ITEMS[t.junk ?? 0].name}, junk for Micah to eat` : isBox(t) ? ((t.box ?? 1) > 1 ? 'taped parcel' : 'parcel') : t.special === 'micah' || !KINDS[t.kind] ? 'Micah piece' : (tierOf(t) > 1 ? `${TIER_NAMES[tierOf(t)]} ` : '') + KINDS[t.kind].name + SPECIAL_NAMES[t.special];
-    const extra = [mud[r][c] > 1 ? (snowy ? 'deep snow' : 'deep mud') : mud[r][c] ? (snowy ? 'snow' : 'mud') : '', leaf[r][c] ? 'under leaves' : '', yarn[r][c] ? 'tangled in yarn' : '', soap[r][c] ? 'in a soap bubble' : '', burr[r][c] ? 'stuck with a burr' : ''].filter(Boolean).join(', ');
+    const what = !t ? 'empty' : isYoshi(t) ? 'Yoshi, bring her down to the bottom' : isJunk(t) ? `${JUNK_ITEMS[t.junk ?? 0].name}, junk for Micah to eat` : isBox(t) ? ((t.box ?? 1) > 1 ? 'taped parcel' : 'parcel') : t.special === 'micah' || !KINDS[t.kind] ? 'Micah piece' : (tierOf(t) > 1 ? `${TIER_NAMES[tierOf(t)]} ` : '') + KINDS[t.kind].name + SPECIAL_NAMES[t.special];
+    const extra = [mud[r][c] > 1 ? (snowy ? 'deep snow' : 'deep mud') : mud[r][c] ? (snowy ? 'snow' : 'mud') : '', leaf[r][c] ? 'under leaves' : '', yarn[r][c] ? 'tangled in yarn' : '', soap[r][c] ? 'in a soap bubble' : '', burr[r][c] ? 'stuck with a burr' : '', t?.thief ? 'a squirrel is holding it' : ''].filter(Boolean).join(', ');
     return `Row ${r + 1}, column ${c + 1}: ${what}${extra ? `, ${extra}` : ''}`;
   };
   const announce = (text: string) => {
