@@ -23,7 +23,6 @@ to mono 64 kbps MP3 and volume-matched; Candy Day has its 2.7 s silent tail trim
 | Match notes, combo runs, level start, sleepy lose tune (`sfx/note.wav`), win sweep (`sfx/run.wav`) | Children's Xylophone | AntumDeluge | https://opengameart.org/content/childrens-xylophone |
 | Match pop, picking a piece (`sfx/pop.wav`) | Pop Sounds | cogitollc | https://opengameart.org/content/pop-sounds |
 | New power-up (`sfx/squeak.wav`) | Squeak Toy Sounds | bart | https://opengameart.org/content/squeak-toy-sounds |
-| Micah's bark (`sfx/bark.wav`) | Dog Barking (mono) | HaelDB | https://opengameart.org/content/dog-barking-mono |
 | Swap that doesn't match, Micah's "hmph" (`sfx/grunt.wav`) | Dog Grunt | qubodup | https://opengameart.org/content/dog-grunt |
 | Goal done (`sfx/kalimba.wav`) | Kalimba (two notes) | railkill | https://opengameart.org/content/kalimba-two-notes |
 | Stars and win (`sfx/bell.wav`) | Bell Dings/Chimes | PWL | https://opengameart.org/content/bell-dingschimes |
@@ -36,3 +35,5 @@ synthesized versions.
 
 If a track can't load (an old browser, or offline before it was ever cached), the game plays its own
 synthesized tunes from `src/sound.ts` instead.
+
+Micah's bark (`sfx/bark.wav`) is Micah herself, recorded at home (Dec 2026) and cleaned up for the game.
