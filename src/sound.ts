@@ -1,5 +1,5 @@
 // All of the game's audio. The core effects (matches, swaps, combos, wins, Micah's bark) are real
-// recorded CC0 sounds; the rest are soft Web Audio sounds. Music is real recorded tracks. Everything
+// recorded sounds (CC0, and Micah's bark is really Micah); the rest are soft Web Audio sounds. Music is real recorded tracks. Everything
 // recorded is credited in CREDITS.md, and the synthesized versions stay as the backup.
 
 import mapTrack from './assets/music/map.mp3';
@@ -312,7 +312,7 @@ function noise(dur: number, gain = 0.12, filter: BiquadFilterType = 'bandpass', 
 
 
 // ── Recorded effects ──
-// Short real recordings (a toy xylophone, a bubble pop, a squeaky toy, a real dog, a bell...),
+// Short real recordings (a toy xylophone, a bubble pop, a squeaky toy, Micah herself, a bell...),
 // decoded once after the first tap. Until they are ready, or if a browser can't decode them,
 // each effect falls back to its synthesized version, so the game is never silent.
 const SAMPLES = {
@@ -548,7 +548,7 @@ const effects = {
     const runN = Math.min(2 + tier, 6);
     if (sampleReady('note')) {
       for (let i = 0; i <= runN; i++) sample('note', i === runN ? 0.3 : 0.2, xyloRate(i + lift + 2), i * 48, i === runN ? 0 : 160);
-      if (tier >= 4) sample('bark', 0.5, 1.08, runN * 48 + 60, 260);
+      if (tier >= 4) sample('bark', 0.5, 1, runN * 48 + 60, 260);
       return;
     }
     const steps = [523, 659, 784, 1046, 1318, 1568, 2093];
@@ -575,7 +575,7 @@ const effects = {
     tone(200, 0.15, 'square', 0.06, 140);
   },
   bark() {
-    if (sample('bark', 0.6, 1.08)) return;
+    if (sample('bark', 0.6)) return;
     woof(330);
     later(130, () => woof(300));
   },
@@ -587,7 +587,7 @@ const effects = {
   win() {
     duck(3.2);
     // The whole toy xylophone swept up, then a bell and a happy bark.
-    if (sample('run', 0.55)) return void (sample('bell', 0.36, 1.26, 1050), sample('bark', 0.45, 1.08, 1300));
+    if (sample('run', 0.55)) return void (sample('bell', 0.36, 1.26, 1050), sample('bark', 0.45, 1, 1300));
     [523, 659, 784, 1046].forEach((f, i) => later(i * 120, () => tone(f, 0.22, 'triangle', 0.12)));
     later(520, () => [1046, 1318].forEach((f) => tone(f, 0.5, 'sine', 0.05)));
   },
