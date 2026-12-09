@@ -459,7 +459,7 @@ const BASE_LEVELS: Level[] = [
   N(146, 27, 6, [B, F, C(CAP, 22)], [2500, 5600, 7300], { bubbles: BUB_MOON, leaves: LEAF_CORNER }),
   N(147, 25, 6, [X, M], [2700, 6000, 7700], { boxes: TAPE_ROW, mud: DEEP_BOTTOM }),
   N(148, 35, 5, [J(6), B, Y], [6400, 14300, 18900], { junk: 2, bubbles: BUB_FEW, yarn: YARN_CORNERS }),
-  N(149, 41, 6, [S(10000), X], [9800, 11100, 12500], { boxes: TAPE_CORNERS }),
+  N(149, 41, 6, [S(10000), X], [10000, 11100, 12500], { boxes: TAPE_CORNERS }),
   N(150, 44, 6, [M, Y, B, X], [4600, 10200, 12500], { mud: DEEP_RIVER, yarn: YARN_CORNERS, bubbles: BUB_FEW, boxes: TAPE_LOW }),
 
   // Sunflower Fields: burrs arrive.
@@ -526,7 +526,7 @@ const BASE_LEVELS: Level[] = [
   N(195, 33, 6, [M, R, F, B], [3300, 7200, 9000], { mud: DEEP_BOTTOM, burrs: BURR_CORNERS, leaves: LEAF_TOP, bubbles: BUB_FEW }),
 
   // Fireworks Night: the end of the second trip.
-  N(196, 36, 6, [S(9000), C(LOBSTER, 26)], [8800, 10200, 11100]),
+  N(196, 36, 6, [S(9000), C(LOBSTER, 26)], [9000, 10200, 11100]),
   N(197, 21, 6, [R, X, C(PAW, 24)], [2400, 5300, 6600], { burrs: BURR_CENTER, boxes: TAPE_ROW }),
   N(198, 40, 6, [M, Y, B], [4000, 9000, 10700], { mud: DEEP_MOON, yarn: YARN_STARS, bubbles: BUB_INSIDE }),
   N(199, 30, 5, [J(6), R, P('micah', 1)], [5800, 13000, 17000], { junk: 2, burrs: BURR_CENTER }),
@@ -642,7 +642,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   5: { moves: 22, stars: [2600, 5700, 7100] },
   10: { moves: 38, stars: [3800, 8500, 10500] },
   13: { moves: 29, stars: [2500, 5600, 7000] },
-  14: { moves: 42, stars: [3500, 7900, 8700] },
+  14: { moves: 42, stars: [7000, 7900, 8700] },
   15: { moves: 24, stars: [2800, 6200, 7800] },
   17: { moves: 40, stars: [2900, 6500, 7600] },
   19: { moves: 45, stars: [2900, 6500, 7400] },
@@ -658,7 +658,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   33: { moves: 36, stars: [3600, 8000, 8800] },
   35: { moves: 35, stars: [3700, 8200, 10000] },
   37: { moves: 39, stars: [3500, 7800, 9500] },
-  39: { moves: 45, stars: [3500, 7900, 8700] },
+  39: { moves: 45, stars: [7000, 7900, 8700] },
   40: { moves: 33, stars: [3300, 7400, 8900] },
   42: { moves: 29, stars: [2400, 5400, 6400] },
   43: { moves: 33, stars: [2500, 5600, 6900] },
@@ -680,7 +680,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   82: { moves: 29, stars: [3000, 6700, 8300] },
   84: { moves: 31, stars: [3000, 6700, 8000] },
   85: { moves: 32, stars: [3500, 7700, 9200], hp: 38 },
-  86: { moves: 27, stars: [3200, 7100, 8200] },
+  86: { moves: 27, stars: [6000, 7100, 8200] },
   87: { moves: 33, stars: [2300, 5100, 6600] },
   89: { moves: 28, stars: [3200, 7200, 8900] },
   90: { moves: 31, stars: [2900, 6500, 8000], hp: 32 },
@@ -845,6 +845,11 @@ function bossLevel(lv: Level): Level {
   const used = usedCells(out);
   const at = BOSS_SPOTS.find(([r, c]) => [0, 1].every((dr) => [0, 1].every((dc) => !used.has((r + dr) * 8 + c + dc)))) ?? [1, 3];
   out.boss = { who, hp: Math.round(14 + area * 0.6), at, every: area < 4 ? 4 : 3 };
+  // A layer that covers the whole board (L20's mud) has no free spot: clear it from under the boss.
+  if (keep && LAYER_OF[keep.type]) {
+    const layer = LAYER_OF[keep.type] as 'mud';
+    out[layer] = out[layer]!.map((row, r) => [...row].map((ch, c) => (r - at[0] >= 0 && r - at[0] < 2 && c - at[1] >= 0 && c - at[1] < 2 ? '.' : ch)).join(''));
+  }
   return out;
 }
 
