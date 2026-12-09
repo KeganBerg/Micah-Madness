@@ -974,7 +974,46 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 @keyframes bulb-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .bulb, .xmas-lights.lit { animation: none; } }
 /* Living Room: the stove fire flickers, the lamp switches, the record turns, the tree twinkles, snow falls past the window. */
-.lamp-off .lr-light, .lamp-off .lr-lampglow { display: none; }
+.lamp-off .lr-light, .lamp-off .lr-lampglow, .lamp-off .gr-pinklight, .lamp-off .gr-lampglow { display: none; }
+.gr-tv-on, .gr-tvglow { display: none; }
+.tv-on .gr-tv-on, .tv-on .gr-tvglow { display: inline; }
+.gr-bulb { animation: bulb-twinkle 2.6s ease-in-out infinite; }
+.gr-bulb.t1 { animation-delay: -.9s; }
+.gr-bulb.t2 { animation-delay: -1.7s; }
+.gr-bub { animation: gr-bub 2.4s linear infinite; }
+.gr-bub.b1 { animation-delay: -.8s; }
+.gr-bub.b2 { animation-delay: -1.6s; }
+@keyframes gr-bub { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(-16px); opacity: 0; } }
+.gr-mote { animation: gr-mote 7s ease-in-out infinite; }
+.gr-mote.m1 { animation-delay: -2.3s; animation-duration: 9s; }
+.gr-mote.m2 { animation-delay: -4.6s; animation-duration: 8s; }
+@keyframes gr-mote { 0%, 100% { transform: translate(0, 0); opacity: .2; } 50% { transform: translate(6px, -10px); opacity: .9; } }
+.gr-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: gr-flicker 1.3s ease-in-out infinite; }
+@keyframes gr-flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.9, 1.15); } 60% { transform: scale(1.08, .92); } }
+.gr-candleglow { animation: gr-candle 2.2s ease-in-out infinite; }
+@keyframes gr-candle { 50% { opacity: .55; } }
+.yard-day .gr-flame { display: none; }
+.yard-night .gr-laptop { fill: #8fa2bf; }
+.gr-shadows .gr-pinklight, .gr-shadows .gr-tv-on, .gr-shadows .gr-steam, .gr-shadows .gr-flame { display: none; }
+.gr-ray { animation: gr-ray 9s ease-in-out infinite; }
+.gr-ray.r1 { animation-delay: -3s; animation-duration: 11s; }
+.gr-ray.r2 { animation-delay: -6s; animation-duration: 13s; }
+@keyframes gr-ray { 0%, 100% { opacity: .06; } 50% { opacity: .22; } }
+.gr-dapple { animation: gr-dapple 6s ease-in-out infinite; }
+.gr-dapple.d1 { animation-delay: -2s; }
+.gr-dapple.d2 { animation-delay: -4s; }
+@keyframes gr-dapple { 50% { transform: translate(1.6px, .6px); } }
+.gr-steam path { animation: gr-steam 3.2s ease-in-out infinite; opacity: 0; }
+.gr-steam .s1 { animation-delay: -1.6s; }
+@keyframes gr-steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .7; } 100% { transform: translateY(-6px); opacity: 0; } }
+.gr-heat path { animation: gr-heat 2.8s ease-in-out infinite; }
+.gr-heat .h1 { animation-delay: -.9s; }
+.gr-heat .h2 { animation-delay: -1.8s; }
+@keyframes gr-heat { 0% { transform: translateY(4px); opacity: 0; } 50% { opacity: .6; } 100% { transform: translateY(-6px); opacity: 0; } }
+.yard-day .gr-heat { display: none; }
+/* Rain clouds over the sun: no sun rays, sunny patch or dust in the light while it rains. */
+.rain-on .gr-shaft, .rain-on .gr-rays, .rain-on .gr-motes, .rain-on .gr-sunpatch { display: none; }
+@media (prefers-reduced-motion: reduce) { .gr-bulb, .gr-bub, .gr-mote, .gr-flame, .gr-candleglow, .gr-ray, .gr-dapple, .gr-steam path, .gr-heat path { animation: none; } .gr-steam path { opacity: .5; } }
 .stove-flames .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flicker .38s ease-in-out infinite alternate; }
 .stove-flames .flame.f2 { animation-duration: .27s; animation-delay: -.1s; }
 .stove-glow, .stove-room-glow { animation: lr-warm 3.2s ease-in-out infinite; }

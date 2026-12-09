@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rainWanted, setHolidayMusic, setRain, setRelaxMusic, trackFor } from './sound';
+import { rainWanted, setBedroomMusic, setHolidayMusic, setRain, setRelaxMusic, trackFor } from './sound';
 import { rainyDay } from './living';
 import { yardScene } from './yard';
 
@@ -17,6 +17,22 @@ describe('relax music and rain', () => {
     setHolidayMusic(false);
     expect(trackFor('map')).toBe(map);
     expect(trackFor('level', 0)).toBe(fetch);
+  });
+
+  it('plays the lo-fi tune in Grace’s Room, over Relax and holiday music, then switches back', async () => {
+    const map = trackFor('map');
+    setHolidayMusic(true);
+    setRelaxMusic(true);
+    setBedroomMusic(true);
+    expect(trackFor('map')).toContain('bedroom');
+    // Levels keep their own music.
+    expect(trackFor('level', 0)).toContain('relax');
+    setBedroomMusic(false);
+    await new Promise((r) => setTimeout(r, 80));
+    expect(trackFor('map')).toContain('relax');
+    setRelaxMusic(false);
+    setHolidayMusic(false);
+    expect(trackFor('map')).toBe(map);
   });
 
   it('remembers whether rain is wanted, even before audio is unlocked', () => {

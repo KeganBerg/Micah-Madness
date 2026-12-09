@@ -1,7 +1,7 @@
 // Micah's Yard comes alive: she wanders between the things you've built, and tapping
 // anything sends her over to play with it. Coordinates are the yard's 360x300 SVG space,
 // and Micah's position is where her feet touch the grass.
-import { GROUND, START, placeDecor, type YardArea, type YardLayout, type YardTime } from './yard';
+import { GROUND, START, isIndoors, placeDecor, type YardArea, type YardLayout, type YardTime } from './yard';
 import { SNACKS, type Snack } from './snacks';
 import { CHASE_MS, FENCE_TOP, MAX_BOOPS, SQUIRREL_SVG } from './squirrel';
 import { FIREWORK_COLOURS, burstSVG } from './newyear';
@@ -69,6 +69,14 @@ const SPOTS: Record<string, { x: number; y: number; on?: boolean }> = {
   tireswing: { x: 50, y: 100 },
   birdhouse: { x: 20, y: 100 },
   telescope: { x: 86, y: 98 },
+  dogbed: { x: 40, y: 70, on: true },
+  tvdresser: { x: 50, y: 104 },
+  cornershelf: { x: 50, y: 98 },
+  pinklamp: { x: 20, y: 102 },
+  cart: { x: 50, y: 104 },
+  monstera: { x: 26, y: 102 },
+  desk: { x: 36, y: 88 },
+  wicker: { x: 8, y: 90 },
   beanbag: { x: 50, y: 66, on: true },
   rug: { x: 50, y: 74 },
   plant: { x: -8, y: 96 },
@@ -88,14 +96,15 @@ const YOSHI_USE: Record<string, { x: number; y: number }> = {
   wheel: { x: 50, y: 86 },
   blanket: { x: 28, y: 80 },
   pile: { x: 40, y: 74 },
+  dogbed: { x: 28, y: 74 },
 };
 /** Things all three curl up on together. */
-const SNUGGLE = new Set(['blanket', 'pile']);
+const SNUGGLE = new Set(['blanket', 'pile', 'dogbed']);
 /** The ledges she hops up, bottom to top. */
 const LEDGES: [number, number][] = [[34, 68], [66, 44], [34, 20]];
 
 /** Things Micah naps on. At night she heads for these. */
-const NAPS = new Set(['bed', 'hammock', 'rocker', 'swing', 'blanket', 'floaty', 'tent', 'beanbag', 'stove', 'pile']);
+const NAPS = new Set(['bed', 'hammock', 'rocker', 'swing', 'blanket', 'floaty', 'tent', 'beanbag', 'stove', 'pile', 'dogbed']);
 
 export { SNACKS } from './snacks';
 export type { Snack } from './snacks';
@@ -383,6 +392,7 @@ export function startYard(
         break;
       case 'blanket':
       case 'pile':
+      case 'dogbed':
         yOn = id;
         yPlace();
         ySetPose('nap');
@@ -760,6 +770,11 @@ export function startYard(
         await napTogether(t);
         if (t !== token) return;
         break;
+      case 'dogbed':
+        // Her own bed, and everyone piles in: Yoshi curls up beside her, Buttercup flops by the edge.
+        await napTogether(t);
+        if (t !== token) return;
+        break;
       case 'bed':
       case 'hammock':
       case 'rocker':
@@ -819,6 +834,70 @@ export function startYard(
         sfx.crunch();
         if (!(await wait(500, t))) return;
         say('blep');
+        break;
+      case 'tvdresser':
+        // She sits and watches whatever is on. Tap again for TV off.
+        face(true);
+        setPose('sit');
+        svgEl.classList.toggle('tv-on');
+        sfx.select();
+        if (svgEl.classList.contains('tv-on')) {
+          say('\u{1F440}');
+          if (!(await wait(2600, t))) return;
+        }
+        break;
+      case 'pinklamp':
+        face(true);
+        setPose('sit');
+        svgEl.classList.toggle('lamp-off');
+        sfx.select();
+        if (!(await wait(1200, t))) return;
+        break;
+      case 'cornershelf':
+        // Her own paw print is on the shelf.
+        face(false);
+        setPose('sniff');
+        if (!(await wait(1400, t))) return;
+        say('\u{1F43E}');
+        setPose('sit');
+        break;
+      case 'cart':
+        // She knows which drawer the treats are in.
+        face(false);
+        setPose('sniff');
+        if (!(await wait(1000, t))) return;
+        wiggle(id);
+        setPose('eat');
+        sfx.crunch();
+        if (!(await wait(600, t))) return;
+        say('\u2665');
+        break;
+      case 'monstera':
+        face(true);
+        setPose('sniff');
+        if (!(await wait(1200, t))) return;
+        setPose('eat');
+        sfx.crunch();
+        if (!(await wait(500, t))) return;
+        say('blep');
+        break;
+      case 'desk':
+        // A nap under the desk, by Grace's feet.
+        face(false);
+        setPose('nap');
+        say('z');
+        if (!(await wait(3200, t))) return;
+        setPose('sit');
+        break;
+      case 'wicker':
+        // A bunny on the shelf? She checks. It is not Buttercup.
+        face(true);
+        setPose('sniff');
+        if (!(await wait(1400, t))) return;
+        say('?');
+        if (!(await wait(900, t))) return;
+        setPose('sit');
+        say('\u2665');
         break;
       case 'bookshelf':
         face(false);
@@ -1097,8 +1176,9 @@ export function startYard(
       hooks.onRain?.(on);
       command(async (t) => {
         onTop = null;
-        if (!(await moveTo(70, 190, t, 130))) return;
-        face(true);
+        // The Living Room window is on the left; Grace's is over her bed.
+        if (!(await moveTo(opts.area === 'room' ? 236 : 70, opts.area === 'room' ? 214 : 190, t, 130))) return;
+        face(opts.area !== 'room');
         setPose('sit');
         say(on ? '\u2614' : '\u2665');
       });
@@ -1469,7 +1549,7 @@ export function startYard(
 
   svgEl.addEventListener('click', onClick);
   // Indoors it's calm: nothing falls from the sky. The stove, if built, crackles softly.
-  const indoors = opts.area === 'living';
+  const indoors = isIndoors(opts.area);
   if (!indoors) scheduleDrop(true);
   scheduleSquirrel(true);
   let crackleTimer = 0;
@@ -1604,7 +1684,7 @@ export function startYard(
       command(async (t) => {
         // Off to the comfiest spot here (or right where she is), then under her blanket.
         onTop = null;
-        const nap = ['bed', 'beanbag', 'rug', 'stove'].map((n) => built.find((d) => d.id === n)).find((d) => d);
+        const nap = ['dogbed', 'bed', 'beanbag', 'rug', 'stove'].map((n) => built.find((d) => d.id === n)).find((d) => d);
         if (nap) {
           const sp = SPOTS[nap.id];
           const s = nap.w / 100;

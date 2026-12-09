@@ -84,7 +84,7 @@ import {
   type SaveData,
 } from './save';
 import { startNightLight } from './nightlight';
-import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
+import { AREAS, DECOR, areaOpen, isIndoors, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
 import { ADVENT_STAR, NEW_YEAR_HAT, PER_PRESENT, claimWrapUp, newYearNight, wrapUpDue, type WrapUp } from './newyear';
@@ -97,7 +97,7 @@ import { CHARGE, FRIEND_HEART as HEART, HELPERS, HELPS_PER_LEVEL, YOSHI_SVG, add
 import { runLaunch } from './launch';
 import { floatLabel, installTapFx, pop, pressDown, pressUp, replay } from './tap';
 import { BADGES, awardBadges, bump, isEarned, type Badge } from './badges';
-import { playMusic, setTension, setHolidayMusic, setMusic, setRain, setRelaxMusic, setSound, sfx } from './sound';
+import { playMusic, setBedroomMusic, setTension, setHolidayMusic, setMusic, setRain, setRelaxMusic, setSound, sfx } from './sound';
 import { callout, calm, confetti, confettiRain, countUp, fallMs, glow, hearts, hype, ring, shakeBoard } from './juice';
 import { canVibrate, haptic, setHaptics } from './haptics';
 import { shareCard } from './share';
@@ -827,7 +827,7 @@ function showYard(): void {
   const snowy = season === 'winter';
   const giftDay = adventReady(save, new Date(), ADVENT_PREVIEW);
   const newYear = newYearNight(new Date(), NEWYEAR_PREVIEW);
-  const fireworks = newYear && time !== 'day' && area.id !== 'porch' && area.id !== 'living';
+  const fireworks = newYear && time !== 'day' && area.id !== 'porch' && !isIndoors(area.id);
   const nextLocked = AREAS.find((a) => !areaOpen(a, save.stars));
   const tabs = AREAS.map((a) => {
     const open = areaOpen(a, save.stars);
@@ -847,6 +847,8 @@ function showYard(): void {
       ? '<b>Happy New Year!</b> Fireworks tonight.'
       : area.id === 'living'
       ? 'Stay cozy. Tap the window for rain.'
+      : area.id === 'room'
+      ? 'Cozy up. Tap the window for rain.'
       : 'Tap to play. Catch snacks before Micah does!';
   const now = new Date();
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
@@ -858,7 +860,7 @@ function showYard(): void {
     const did = cared.includes(c.id);
     return `<button class="care-btn${did ? ' done' : ''}${open ? '' : ' shut'}" data-care="${c.id}" aria-label="${c.name}${did ? ', done today' : open ? '' : ', after sunset'}">${CARE_ICONS[c.id]}</button>`;
   }).join('')}</div>`;
-  const sceneHtml = `<div class="yard-frame">${careTray}${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && area.id !== 'living' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${careTray}${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && !isIndoors(area.id) ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `
@@ -986,12 +988,15 @@ function showYard(): void {
   mount(screen, () => {
     stopRoam?.();
     setRain(false);
+    setBedroomMusic(false);
   });
   const sceneEl = screen.querySelector<SVGSVGElement>('.yard-scene')!;
   // Rain on the Living Room window: some days it just rains, and Relax brings it too.
-  const raining = area.id === 'living' && (rainPick ?? (RAIN_PREVIEW || save.relax || (rainyDay() && season !== 'winter')));
+  const raining = isIndoors(area.id) && (rainPick ?? (RAIN_PREVIEW || save.relax || (rainyDay() && season !== 'winter')));
   sceneEl.classList.toggle('rain-on', raining);
   setRain(raining);
+  // Grace's Room plays its own soft lo-fi tune.
+  setBedroomMusic(area.id === 'room');
   if (yardArrange) {
     // Micah and Yoshi wait while things are moved; each drop is saved straight away.
     stopRoam = startArrange(sceneEl, placeDecor(save.layout).filter((d) => d.area === area.id && owned.includes(d.id)), {
@@ -1717,7 +1722,7 @@ function showSettings(): void {
     </section>
     <section>
       <h3>Music by</h3>
-      <p class="body setting-hint">MintoDog (map, Fetch, Birthday Zoomies), haruta (Puddle Hop), KiluaBoy (Rainy Day Sniffs), Tarush Singhal (winter) and Zane Little (relax). Rain by ylmir. All shared free on OpenGameArt.org. Thank you!</p>
+      <p class="body setting-hint">MintoDog (map, Fetch, Birthday Zoomies), haruta (Puddle Hop), KiluaBoy (Rainy Day Sniffs), Tarush Singhal (winter), Zane Little (relax) and omfgdude (Grace’s Room). Rain by ylmir. All shared free on OpenGameArt.org. Thank you!</p>
     </section>
     <section>
       <h3>Start over</h3>
