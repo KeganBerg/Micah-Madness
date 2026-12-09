@@ -207,6 +207,13 @@ const BUB_SIDES = ['........', 'b......b', 'b......b', 'b......b', 'b......b', '
 const BUB_INSIDE = ['........', '........', '...bb...', '..bbbb..', '..bbbb..', '...bb...', '........', '........'];
 const BUB_LEFT = ['........', '........', 'bb......', 'bb......', 'bb......', 'bb......', '........', '........'];
 const BUB_MOON = ['....bb..', '.....bb.', '......b.', '......b.', '......b.', '......b.', '.....bb.', '....bb..'];
+// Levels 81-100 retune (2026-12-09): more bubble layouts so Bath Day to Moonlight Walk don't repeat.
+const BUB_DUCKS = ['........', '.b....b.', '........', '...bb...', '........', '.b....b.', '........', '...bb...'];
+const BUB_RING = ['..bbbb..', '.b....b.', 'b......b', 'b......b', 'b......b', 'b......b', '.b....b.', '..bbbb..'];
+const BUB_X = ['b......b', '.b....b.', '..b..b..', '........', '........', '..b..b..', '.b....b.', 'b......b'];
+const BUB_DRAIN = ['........', '........', '........', '........', '........', 'b......b', 'bb....bb', 'bbb..bbb'];
+const BUB_STRIPES = ['bbbb....', '........', '....bbbb', '........', '........', 'bbbb....', '........', '....bbbb'];
+const BUB_STARS = ['.b....b.', 'bbb..bbb', '.b....b.', '........', '........', '........', '.b....b.', 'bbb..bbb'];
 
 const MUD_DRIVE = ['........', '........', '........', '...mm...', '...mm...', '...mm...', '...mm...', '...mm...'];
 const MUD_GUTTER = ['........', '........', '........', '........', 'm......m', 'm......m', 'm......m', 'm......m'];
@@ -284,7 +291,7 @@ const BASE_LEVELS: Level[] = [
   L(5, 25, 6, [{ type: 'collect', kind: BOWL, count: 25 }, { type: 'score', target: 4000 }], [4000, 6000, 7500]),
 
   L(6, 26, 6, [{ type: 'collect', kind: BALL, count: 30 }], [3000, 5500, 8000]),
-  L(7, 34, 6, [{ type: 'mud' }], [3500, 6000, 8500], MUD_BOTTOM),
+  L(7, 39, 6, [{ type: 'mud' }], [3800, 8300, 10500], MUD_BOTTOM),
   L(8, 25, 6, [{ type: 'score', target: 6000 }], [6000, 7000, 8000]),
   L(9, 22, 6, [{ type: 'collect', kind: BALL, count: 25 }, { type: 'collect', kind: BONE, count: 25 }], [3500, 6000, 7500]),
   L(10, 32, 6, [{ type: 'mud' }, { type: 'collect', kind: PAW, count: 20 }], [4500, 7500, 9500], MUD_X),
@@ -295,7 +302,7 @@ const BASE_LEVELS: Level[] = [
   L(14, 28, 6, [{ type: 'score', target: 7000 }], [7000, 8000, 9000]),
   L(15, 27, 6, [{ type: 'mud' }, { type: 'collect', kind: LOBSTER, count: 30 }], [4000, 6500, 8500], MUD_PAW),
 
-  L(16, 28, 5, [{ type: 'mud' }], [5000, 8500, 12000], MUD_ALL),
+  L(16, 30, 5, [{ type: 'mud' }], [5100, 11300, 15000], MUD_ALL),
   L(17, 27, 6, [{ type: 'collect', kind: BOWL, count: 30 }, { type: 'collect', kind: PAW, count: 30 }], [4500, 7500, 9000]),
   L(18, 37, 6, [{ type: 'mud' }, { type: 'score', target: 7000 }], [7000, 9000, 10600], MUD_X),
   L(19, 29, 6, [{ type: 'collect', kind: CAP, count: 35 }, { type: 'collect', kind: BONE, count: 30 }], [4500, 8000, 9500]),
@@ -325,7 +332,7 @@ const BASE_LEVELS: Level[] = [
   // Micah's Birthday: everything at once.
   L(36, 30, 5, [M, { type: 'score', target: 6500 }], [6500, 11400, 15000], MUD_ALL),
   L(37, 37, 6, [Y, { type: 'collect', kind: LOBSTER, count: 28 }], [5000, 8000, 10000], undefined, YARN_RING),
-  L(38, 45, 6, [Y, M], [6000, 10000, 12500], MUD_BOTTOM, YARN_DIAMOND),
+  L(38, 45, 6, [Y, M], [6000, 10000, 12500], MUD_CENTER, YARN_DIAMOND),
   L(39, 30, 6, [{ type: 'collect', kind: CAP, count: 26 }, { type: 'collect', kind: PAW, count: 26 }, { type: 'score', target: 7000 }], [7000, 8000, 9000]),
   L(40, 39, 6, [Y, M, { type: 'collect', kind: LOBSTER, count: 30 }], [5000, 8500, 10500], MUD_TOP, YARN_CAKE),
 
@@ -386,29 +393,29 @@ const BASE_LEVELS: Level[] = [
   L(80, 41, 6, [M, Y, F, P('micah', 1)], [6500, 8900, 11500], DEEP_MOON, YARN_DOOR, LEAF_DUSK),
 
   // Bath Day: soap bubbles arrive.
-  L(81, 22, 5, [B], [2000, 3900, 5300], _, _, _, BUB_FEW),
+  L(81, 24, 5, [B], [2000, 3900, 5300], _, _, _, BUB_DUCKS),
   L(82, 25, 6, [B, C(BONE, 32)], [2500, 6800, 8200], _, _, _, BUB_ROW),
   L(83, 23, 6, [B, C(BOWL, 28)], [2000, 5900, 7100], _, _, _, BUB_CORNERS),
-  L(84, 21, 6, [B, M, C(PAW, 26)], [2000, 5400, 6900], DEEP_PUDDLE, _, _, BUB_TUB),
-  L(85, 21, 6, [B, P('zoomies', 5), C(BALL, 28)], [2000, 6100, 7400], _, _, _, BUB_DOTS),
+  L(84, 21, 6, [B, M, C(PAW, 34)], [2000, 5400, 6900], DEEP_PUDDLE, _, _, BUB_TUB),
+  L(85, 21, 6, [B, P('zoomies', 7), C(BALL, 28)], [2000, 6100, 7400], _, _, _, BUB_DOTS),
 
   // Backyard Barbecue: Micah will eat anything.
-  L(86, 23, 6, [B, C(LOBSTER, 28)], [2500, 5900, 7500], _, _, _, BUB_GRILL),
-  L(87, 23, 6, [B, Y], [3000, 5100, 6800], _, YARN_DOOR, _, BUB_CORNERS),
+  L(86, 23, 6, [B, S(6000)], [2500, 5900, 7500], _, _, _, BUB_X),
+  L(87, 23, 6, [B, Y], [3000, 5100, 6800], _, YARN_DOOR, _, BUB_DRAIN),
   L(88, 23, 6, [B, P('bark', 2)], [3500, 5200, 6600], _, _, _, BUB_COLS),
-  L(89, 21, 6, [B, F, C(PAW, 24)], [2500, 5300, 6600], _, _, LEAF_PILE, BUB_COLS),
+  L(89, 21, 6, [B, F, C(PAW, 34)], [2500, 5300, 6600], _, _, LEAF_PILE, BUB_SIDES),
   L(90, 28, 6, [B, M, P('bark', 3)], [2500, 7100, 9200], DEEP_PUDDLE, _, _, BUB_TUB),
 
   // Sprinkler Party: everything gets wet, then sudsy.
-  L(91, 27, 6, [B, C(BALL, 30)], [2500, 6500, 8300], _, _, _, BUB_FOAM),
-  L(92, 45, 6, [B, F], [5000, 9000, 11300], _, _, LEAF_GATE, BUB_DOTS),
-  L(93, 32, 6, [P('micah', 1), B], [3500, 6000, 7900], _, _, _, BUB_HEART),
-  L(94, 26, 6, [B, Y, C(PAW, 28)], [3000, 6200, 7900], _, YARN_DOOR, _, BUB_SIDES),
+  L(91, 27, 6, [B, P('zoomies', 8)], [2500, 6500, 8300], _, _, _, BUB_FOAM),
+  L(92, 45, 6, [B, F, C(BALL, 40)], [5000, 9000, 11300], _, _, LEAF_PILE, BUB_RING),
+  L(93, 32, 6, [B, C(CAP, 34)], [3500, 6000, 7900], _, _, _, BUB_HEART),
+  L(94, 26, 6, [B, Y, C(PAW, 34)], [3000, 6200, 7900], _, YARN_DOOR, _, BUB_SIDES),
   L(95, 45, 6, [M, B, F], [5000, 9600, 11600], DEEP_PUDDLES, _, LEAF_GATE, BUB_ROW),
 
   // Moonlight Walk: the last stroll of the night.
-  L(96, 34, 6, [B, P('zoomies', 3), P('bark', 2)], [3500, 7000, 9000], _, _, _, BUB_MOON),
-  L(97, 27, 6, [B, C(CAP, 32)], [2500, 6900, 8500], _, _, _, BUB_HEART),
+  L(96, 34, 6, [B, P('zoomies', 3), P('bark', 2)], [3500, 7000, 9000], _, _, _, BUB_STRIPES),
+  L(97, 27, 6, [B, M, C(CAP, 30)], [2500, 6900, 8500], MUD_CENTER, _, _, BUB_STARS),
   L(98, 33, 6, [Y, B], [4000, 7400, 9700], _, YARN_DIAMOND, _, BUB_INSIDE),
   L(99, 31, 6, [B, P('micah', 1), C(LOBSTER, 26)], [5000, 6900, 8600], _, _, _, BUB_DOTS),
   L(100, 45, 6, [M, Y, F, B], [5500, 10300, 13300], MUD_DRIVE, YARN_CORNERS, LEAF_DUSK, BUB_LEFT),
@@ -442,7 +449,7 @@ const BASE_LEVELS: Level[] = [
   N(120, 28, 5, [M, F, J(5), P('bark', 2)], [5000, 11000, 14600], { mud: MUD_DRIVE, leaves: LEAF_CORNER, junk: 2 }),
 
   // Under the Sea: bubbles everywhere, and junk sinking to the sea floor.
-  N(121, 27, 6, [B, C(LOBSTER, 30)], [3000, 6600, 8500], { bubbles: BUB_HEART }),
+  N(121, 31, 6, [B, C(LOBSTER, 36)], [3400, 7500, 9200], { bubbles: BUB_HEART }),
   N(122, 22, 6, [B, C(LOBSTER, 28)], [2600, 5700, 7200], { bubbles: BUB_COLS }),
   N(123, 31, 5, [J(6), B], [5500, 12300, 16700], { bubbles: BUB_GRILL, junk: 2 }),
   N(124, 43, 6, [Y, B, P('zoomies', 4)], [4300, 9500, 12400], { yarn: YARN_CORNERS, bubbles: BUB_INSIDE }),
@@ -480,7 +487,7 @@ const BASE_LEVELS: Level[] = [
   N(146, 27, 6, [B, F, C(CAP, 22)], [2500, 5600, 7300], { bubbles: BUB_MOON, leaves: LEAF_CORNER }),
   N(147, 25, 6, [X, M], [2700, 6000, 7700], { boxes: TAPE_ROW, mud: DEEP_BOTTOM }),
   N(148, 35, 5, [J(6), B, Y], [6400, 14300, 18900], { junk: 2, bubbles: BUB_FEW, yarn: YARN_CORNERS }),
-  N(149, 41, 6, [S(10000), X], [9800, 11100, 12500], { boxes: TAPE_CORNERS }),
+  N(149, 41, 6, [S(10000), X], [10000, 11100, 12500], { boxes: TAPE_CORNERS }),
   N(150, 44, 6, [M, Y, B, X], [4600, 10200, 12500], { mud: DEEP_RIVER, yarn: YARN_CORNERS, bubbles: BUB_FEW, boxes: TAPE_LOW }),
 
   // Sunflower Fields: burrs arrive.
@@ -547,21 +554,21 @@ const BASE_LEVELS: Level[] = [
   N(195, 33, 6, [M, R, F, B], [3300, 7200, 9000], { mud: DEEP_BOTTOM, burrs: BURR_CORNERS, leaves: LEAF_TOP, bubbles: BUB_FEW }),
 
   // Fireworks Night: the end of the second trip.
-  N(196, 36, 6, [S(9000), C(LOBSTER, 26)], [8800, 10200, 11100]),
+  N(196, 36, 6, [S(9000), C(LOBSTER, 26)], [9000, 10200, 11100]),
   N(197, 21, 6, [R, X, C(PAW, 24)], [2400, 5300, 6600], { burrs: BURR_CENTER, boxes: TAPE_ROW }),
   N(198, 40, 6, [M, Y, B], [4000, 9000, 10700], { mud: DEEP_MOON, yarn: YARN_STARS, bubbles: BUB_INSIDE }),
   N(199, 30, 5, [J(6), R, P('micah', 1)], [5800, 13000, 17000], { junk: 2, burrs: BURR_CENTER }),
   N(200, 23, 6, [M, B, X, R], [2300, 5100, 7300], { mud: MUD_TOP, bubbles: BUB_FEW, boxes: TAPE_LOW, burrs: BURR_CENTER }),
 
   // Hot Air Balloons
-  N(201, 27, 6, [C(BALL, 30), P('zoomies', 3)], [3300, 7300, 8600]),
+  N(201, 29, 6, [C(BALL, 36), P('zoomies', 4)], [3500, 7700, 9000]),
   N(202, 28, 6, [B, C(CAP, 34)], [3100, 6800, 8400], { bubbles: BUB_HEART }),
   N(203, 24, 6, [R, B, C(CAP, 30)], [2700, 6000, 7700], { burrs: BURR_TWO, bubbles: BUB_CORNERS }),
   N(204, 45, 6, [X, Y], [4500, 10000, 12100], { boxes: TAPE_CENTER, yarn: YARN_CORNERS }),
   N(205, 30, 6, [B, R, X, C(BALL, 40)], [3500, 7800, 9800], { bubbles: BUB_FEW, burrs: BURR_ROW, boxes: BOX_TOP }),
   // Moon Dream
   N(206, 27, 6, [M, C(BONE, 26)], [3000, 6600, 8500], { mud: DEEP_MOON }),
-  N(207, 45, 6, [Y, P('micah', 1)], [4700, 10500, 13100], { yarn: YARN_STARS }),
+  N(207, 42, 6, [Y, P('zoomies', 4)], [4100, 9200, 11800], { yarn: YARN_VINES }),
   N(208, 35, 5, [J(6), M], [6300, 14100, 18300], { junk: 2, mud: DEEP_PUDDLES }),
   N(209, 34, 6, [M, R, Y], [3500, 7800, 9900], { mud: MUD_BOTTOM, burrs: BURR_CORNERS, yarn: YARN_PAIR }),
   N(210, 40, 6, [M, Y, B, S(9000)], [9000, 10500, 12100], { mud: DEEP_MOON, yarn: YARN_STARS, bubbles: BUB_FEW }),
@@ -596,7 +603,7 @@ const BASE_LEVELS: Level[] = [
   N(234, 43, 6, [B, R, Y], [4400, 9700, 11600], { bubbles: BUB_FEW, burrs: BURR_CENTER, yarn: YARN_CORNERS }),
   N(235, 37, 6, [B, M, F, X], [3600, 8000, 10900], { bubbles: BUB_SIDES, mud: MUD_BOTTOM, leaves: LEAF_TOP, boxes: BOX_FEW }),
   // Mini Golf
-  N(236, 29, 6, [P('zoomies', 5), C(BALL, 34)], [3400, 7500, 9300]),
+  N(236, 28, 6, [P('zoomies', 5), C(BALL, 34)], [3400, 7500, 9200]),
   N(237, 28, 6, [Y, C(BALL, 28)], [3100, 6900, 8300], { yarn: YARN_FENCE }),
   N(238, 39, 6, [S(10000), X], [10000, 11400, 12000], { boxes: TAPE_ROW }),
   N(239, 40, 6, [Y, R, C(PAW, 24)], [4100, 9000, 10600], { yarn: YARN_CORNERS, burrs: BURR_TWO }),
@@ -604,7 +611,7 @@ const BASE_LEVELS: Level[] = [
   // Yoshi's Sleepover
   N(241, 33, 5, [J(6), C(BOWL, 26)], [5900, 13100, 17200], { junk: 2 }),
   N(242, 34, 6, [Y, B], [3300, 7400, 9100], { yarn: YARN_RING, bubbles: BUB_CORNERS }),
-  N(243, 37, 5, [J(7), X, R], [6800, 15200, 19600], { junk: 2, boxes: BOX_TOP, burrs: BURR_ROW }),
+  N(243, 37, 5, [J(6), X, R], [6800, 15200, 19600], { junk: 2, boxes: BOX_TOP, burrs: BURR_ROW }),
   N(244, 41, 6, [M, Y, R], [4400, 9700, 11600], { mud: MUD_BOTTOM, yarn: YARN_CORNERS, burrs: BURR_CENTER }),
   N(245, 34, 5, [J(7), Y, B, R], [6800, 15100, 20000], { junk: 2, yarn: YARN_CORNERS, bubbles: BUB_FEW, burrs: BURR_CENTER }),
   // Home Sweet Home
@@ -650,7 +657,7 @@ const BOSS_ORDER: BossId[] = ['squirrel', 'raccoon', 'tub', 'postbox'];
 /** Areas with an obvious boss. Index = zone. */
 const ZONE_BOSS: Record<number, BossId> = { 13: 'raccoon', 16: 'tub', 21: 'raccoon', 25: 'postbox', 49: 'raccoon' };
 /** The goal a boss level keeps from the old finale, where the first one isn't the best fit. */
-const KEEP: Record<number, Goal['type']> = { 85: 'power', 250: 'boxes' };
+const KEEP: Record<number, Goal['type']> = { 85: 'power', 150: 'mud', 210: 'bubbles', 250: 'boxes' };
 /** What each boss throws would muddle a goal that counts the same thing, so they never share a level. */
 const BOSS_CLASH: Record<BossId, Goal['type']> = { raccoon: 'junk', squirrel: 'junk', tub: 'bubbles', postbox: 'boxes' };
 const LAYER_OF: Partial<Record<Goal['type'], keyof Level>> = { mud: 'mud', yarn: 'yarn', leaves: 'leaves', bubbles: 'bubbles', boxes: 'boxes', burrs: 'burrs' };
@@ -663,7 +670,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   5: { moves: 22, stars: [2600, 5700, 7100] },
   10: { moves: 38, stars: [3800, 8500, 10500] },
   13: { moves: 29, stars: [2500, 5600, 7000] },
-  14: { moves: 42, stars: [3500, 7900, 8700] },
+  14: { moves: 42, stars: [7000, 7900, 8700] },
   15: { moves: 24, stars: [2800, 6200, 7800] },
   17: { moves: 40, stars: [2900, 6500, 7600] },
   19: { moves: 45, stars: [2900, 6500, 7400] },
@@ -679,7 +686,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   33: { moves: 36, stars: [3600, 8000, 8800] },
   35: { moves: 35, stars: [3700, 8200, 10000] },
   37: { moves: 39, stars: [3500, 7800, 9500] },
-  39: { moves: 45, stars: [3500, 7900, 8700] },
+  39: { moves: 45, stars: [7000, 7900, 8700] },
   40: { moves: 33, stars: [3300, 7400, 8900] },
   42: { moves: 29, stars: [2400, 5400, 6400] },
   43: { moves: 33, stars: [2500, 5600, 6900] },
@@ -694,50 +701,55 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   65: { moves: 23, stars: [2500, 5600, 7300] },
   67: { moves: 30, stars: [2400, 5300, 6700] },
   70: { moves: 34, stars: [2900, 6400, 8100] },
-  75: { moves: 21, stars: [2400, 5400, 6500] },
+  75: { moves: 28, stars: [2900, 6500, 7600], hp: 33 },
   78: { moves: 40, stars: [3700, 8200, 10100] },
-  80: { moves: 22, stars: [2500, 5500, 6700] },
-  82: { moves: 28, stars: [2900, 6400, 8100] },
-  83: { moves: 40, stars: [2600, 5800, 6800] },
-  84: { moves: 25, stars: [2400, 5300, 6500] },
-  85: { moves: 21, stars: [2500, 5600, 6700] },
-  87: { moves: 29, stars: [2300, 5200, 6700] },
-  90: { moves: 24, stars: [2500, 5500, 6900] },
-  93: { moves: 42, stars: [2800, 6300, 8700] },
-  95: { moves: 18, stars: [2200, 4900, 6100] },
-  97: { moves: 32, stars: [2800, 6200, 7600] },
-  98: { moves: 38, stars: [3200, 7000, 8900] },
-  100: { moves: 42, stars: [4400, 9700, 12200] },
+  80: { moves: 28, stars: [3000, 6700, 7900], hp: 34 },
+  81: { moves: 24, stars: [2200, 4900, 6800] },
+  82: { moves: 29, stars: [3000, 6700, 8300] },
+  84: { moves: 31, stars: [3000, 6700, 8000] },
+  85: { moves: 32, stars: [3500, 7700, 9200], hp: 38 },
+  86: { moves: 27, stars: [6000, 7100, 8200] },
+  87: { moves: 33, stars: [2300, 5100, 6600] },
+  89: { moves: 28, stars: [3200, 7200, 8900] },
+  90: { moves: 31, stars: [2900, 6500, 8000], hp: 32 },
+  91: { moves: 28, stars: [3100, 6800, 8200] },
+  92: { moves: 37, stars: [3700, 8200, 9900] },
+  94: { moves: 29, stars: [3400, 7500, 9400] },
+  95: { moves: 29, stars: [3100, 7000, 8100], hp: 40 },
+  96: { moves: 32, stars: [3100, 7000, 8700] },
+  97: { moves: 31, stars: [2900, 6300, 7900] },
+  99: { moves: 28, stars: [2900, 6500, 8400] },
+  100: { moves: 42, stars: [4400, 9800, 11800] },
   102: { moves: 45, stars: [2800, 6200, 7600] },
   104: { moves: 29, stars: [2600, 5800, 7600] },
-  105: { moves: 21, stars: [2400, 5500, 6700] },
+  105: { moves: 27, stars: [2500, 5500, 6800], hp: 35 },
   107: { moves: 29, stars: [4600, 10200, 12700] },
   108: { moves: 29, stars: [4200, 9300, 12300] },
   109: { moves: 45, stars: [5800, 12800, 15700] },
-  110: { moves: 35, stars: [6300, 14000, 17900] },
+  110: { moves: 33, stars: [5700, 12600, 16200] },
   113: { moves: 35, stars: [3200, 7100, 8700] },
-  115: { moves: 21, stars: [2400, 5200, 6700] },
+  115: { moves: 28, stars: [3100, 6800, 7700], hp: 40 },
   117: { moves: 45, stars: [3600, 7900, 9800] },
   118: { moves: 34, stars: [2900, 6400, 8400] },
-  120: { moves: 22, stars: [3800, 8500, 11200], hp: 39 },
+  120: { moves: 28, stars: [4500, 10100, 12900], hp: 54 },
   122: { moves: 38, stars: [2500, 5500, 6700] },
-  125: { moves: 22, stars: [3700, 8100, 10400], hp: 39 },
-  127: { moves: 27, stars: [2400, 5300, 6900] },
+  125: { moves: 28, stars: [4300, 9600, 12200], hp: 50 },
+  127: { moves: 26, stars: [2300, 5200, 6400] },
   130: { moves: 27, stars: [2900, 6400, 7800] },
   132: { moves: 41, stars: [2600, 5700, 6800] },
   133: { moves: 28, stars: [4100, 9100, 12100] },
   134: { moves: 35, stars: [2900, 6500, 8000] },
-  135: { moves: 21, stars: [2400, 5400, 6500] },
+  135: { moves: 28, stars: [3100, 6800, 8100], hp: 40 },
   139: { moves: 34, stars: [5100, 11200, 15000] },
   140: { moves: 28, stars: [3100, 6800, 8400] },
   142: { moves: 25, stars: [2300, 5100, 6100] },
   143: { moves: 40, stars: [2400, 5300, 6700] },
-  144: { moves: 42, stars: [5100, 11200, 13700] },
+  144: { moves: 39, stars: [4900, 11000, 13400] },
   145: { moves: 31, stars: [2900, 6500, 8100] },
-  150: { moves: 44, stars: [4600, 10200, 12600], hp: 24 },
+  150: { moves: 36, stars: [3200, 7100, 8400], hp: 30 },
   152: { moves: 29, stars: [2600, 5700, 7000] },
   154: { moves: 45, stars: [3600, 7900, 9600] },
-  155: { moves: 26, stars: [2900, 6400, 7900] },
+  155: { moves: 28, stars: [2800, 6100, 7900], hp: 38 },
   157: { moves: 33, stars: [3000, 6600, 8100] },
   158: { moves: 27, stars: [2300, 5000, 6600] },
   159: { moves: 42, stars: [3400, 7400, 9000] },
@@ -751,9 +763,9 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   174: { moves: 35, stars: [4500, 10200, 13600] },
   175: { moves: 27, stars: [3000, 6500, 8300] },
   177: { moves: 34, stars: [3100, 6800, 8300] },
-  180: { moves: 40, stars: [4000, 8800, 10900] },
+  180: { moves: 42, stars: [4300, 9500, 11600] },
   183: { moves: 43, stars: [5500, 12300, 15100] },
-  185: { moves: 19, stars: [3300, 7400, 9800] },
+  185: { moves: 27, stars: [4200, 9400, 11300], hp: 52 },
   188: { moves: 44, stars: [3500, 7700, 9400] },
   189: { moves: 36, stars: [4800, 10600, 13700] },
   190: { moves: 29, stars: [2800, 6200, 7800] },
@@ -763,11 +775,11 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   197: { moves: 22, stars: [2100, 4800, 6000] },
   199: { moves: 34, stars: [5300, 11900, 14800] },
   200: { moves: 24, stars: [2600, 5900, 7100] },
-  202: { moves: 36, stars: [3200, 7100, 8500] },
+  202: { moves: 34, stars: [3000, 6600, 8000] },
   203: { moves: 30, stars: [2600, 5800, 7400] },
   205: { moves: 29, stars: [2900, 6400, 8100] },
   208: { moves: 39, stars: [5100, 11300, 15000] },
-  210: { moves: 45, stars: [4200, 9400, 12000], hp: 31 },
+  210: { moves: 34, stars: [3100, 6800, 8200], hp: 44 },
   212: { moves: 26, stars: [1900, 4100, 5200] },
   213: { moves: 28, stars: [2900, 6400, 7700] },
   215: { moves: 28, stars: [3000, 6600, 8600] },
@@ -786,7 +798,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   242: { moves: 41, stars: [3100, 6900, 8400] },
   243: { moves: 45, stars: [5700, 12600, 16000] },
   245: { moves: 38, stars: [6100, 13600, 17300] },
-  250: { moves: 22, stars: [3600, 7900, 11100] },
+  250: { moves: 28, stars: [4400, 9700, 12000], hp: 56 },
 };
 
 /** Merge levels, tuned with scripts/tune.test.ts once merging was added. */
@@ -797,7 +809,7 @@ const MERGE_TUNED: Record<number, { moves: number; stars: [number, number, numbe
   23: { moves: 23, stars: [1600, 3500, 4300] },
   28: { moves: 40, stars: [3600, 7900, 9500] },
   33: { moves: 37, stars: [7000, 8000, 8800] },
-  38: { moves: 45, stars: [4400, 9700, 12600] },
+  38: { moves: 36, stars: [3500, 7800, 10100] },
   43: { moves: 36, stars: [2900, 6400, 8100] },
   48: { moves: 38, stars: [2700, 6100, 7400] },
   53: { moves: 33, stars: [3100, 6800, 8400] },
@@ -806,10 +818,10 @@ const MERGE_TUNED: Record<number, { moves: number; stars: [number, number, numbe
   68: { moves: 39, stars: [3800, 8400, 10800] },
   73: { moves: 20, stars: [2200, 4800, 6300] },
   78: { moves: 41, stars: [3800, 8400, 10000] },
-  83: { moves: 39, stars: [2400, 5300, 6000] },
-  88: { moves: 30, stars: [3200, 7000, 8800] },
-  93: { moves: 21, stars: [2000, 4400, 5700] },
-  98: { moves: 42, stars: [3500, 7800, 9100] },
+  83: { moves: 38, stars: [2300, 5100, 6200] },
+  88: { moves: 31, stars: [3100, 6900, 8500] },
+  93: { moves: 37, stars: [3600, 8100, 9400] },
+  98: { moves: 43, stars: [3500, 7900, 9700] },
   103: { moves: 45, stars: [4200, 9400, 11400] },
   108: { moves: 39, stars: [5400, 11900, 14400] },
   113: { moves: 43, stars: [3700, 8200, 10800] },
@@ -830,7 +842,7 @@ const MERGE_TUNED: Record<number, { moves: number; stars: [number, number, numbe
   188: { moves: 45, stars: [3600, 7900, 9900] },
   193: { moves: 41, stars: [3100, 6800, 7900] },
   198: { moves: 44, stars: [4500, 10100, 12200] },
-  203: { moves: 24, stars: [2000, 4400, 5500] },
+  203: { moves: 22, stars: [1800, 4000, 5500] },
   208: { moves: 45, stars: [6100, 13500, 16400] },
   213: { moves: 28, stars: [2700, 5900, 7100] },
   218: { moves: 38, stars: [3800, 8400, 10500] },
@@ -838,7 +850,7 @@ const MERGE_TUNED: Record<number, { moves: number; stars: [number, number, numbe
   228: { moves: 32, stars: [3000, 6700, 8500] },
   233: { moves: 38, stars: [3300, 7300, 9600] },
   238: { moves: 42, stars: [10000, 11500, 12700] },
-  243: { moves: 44, stars: [5700, 12500, 15900] },
+  243: { moves: 42, stars: [5200, 11700, 14100] },
   248: { moves: 43, stars: [4400, 9800, 11800] },
 };
 function bossLevel(lv: Level): Level {
@@ -861,6 +873,11 @@ function bossLevel(lv: Level): Level {
   const used = usedCells(out);
   const at = BOSS_SPOTS.find(([r, c]) => [0, 1].every((dr) => [0, 1].every((dc) => !used.has((r + dr) * 8 + c + dc)))) ?? [1, 3];
   out.boss = { who, hp: Math.round(14 + area * 0.6), at, every: area < 4 ? 4 : 3 };
+  // A layer that covers the whole board (L20's mud) has no free spot: clear it from under the boss.
+  if (keep && LAYER_OF[keep.type]) {
+    const layer = LAYER_OF[keep.type] as 'mud';
+    out[layer] = out[layer]!.map((row, r) => [...row].map((ch, c) => (r - at[0] >= 0 && r - at[0] < 2 && c - at[1] >= 0 && c - at[1] < 2 ? '.' : ch)).join(''));
+  }
   return out;
 }
 
@@ -950,7 +967,7 @@ function trimGoals(out: Level, keep: Goal['type'][], max = 3): void {
 }
 
 /** Yoshi levels that were easy even at 18 moves (sim bot): she comes down more times. */
-const YOSHI_MORE: Record<number, number> = { 32: -1, 52: 2, 82: 3, 92: 2, 112: 2, 142: 1, 162: 4, 172: 4, 192: 2, 202: 1, 222: 1, 232: 1 };
+const YOSHI_MORE: Record<number, number> = { 32: -1, 52: 4, 82: 5, 92: 4, 112: 2, 142: 1, 162: 6, 172: 6, 192: 4, 202: 1, 222: 1, 232: 1 };
 /** Bring Yoshi down: she replaces any junk (both need the bottom row). */
 function yoshiLevel(lv: Level): Level {
   const area = areaOf(lv.id);
@@ -963,7 +980,7 @@ function yoshiLevel(lv: Level): Level {
 }
 
 /** Thief levels that were easy even at 18 moves (sim bot): more squirrels. */
-const THIEF_MORE: Record<number, number> = { 26: 2 };
+const THIEF_MORE: Record<number, number> = { 26: 3, 86: 2, 96: 2 };
 /** The squirrel thief steals pieces you need, so the level always has a collect goal for her to steal from. */
 function thiefLevel(lv: Level): Level {
   const area = areaOf(lv.id);
@@ -979,7 +996,7 @@ const shrink = (g: Goal, f: number): Goal =>
   g.type === 'collect' ? { ...g, count: Math.max(6, Math.round(g.count * f)) } : g.type === 'score' ? { ...g, target: Math.round((g.target * f) / 100) * 100 } : g.type === 'power' ? { ...g, count: Math.max(1, Math.round(g.count * f)) } : g;
 const NOT_STAGED: Goal['type'][] = ['junk', 'yoshi', 'thief', 'boss', 'merge'];
 /** Two-part levels whose part 2 played too hard (sim bot): extra moves for part 2. */
-const STAGE_EXTRA: Record<number, number> = { 34: 12, 44: 6, 84: -12, 154: 6, 204: 4, 234: -8, 244: 10 };
+const STAGE_EXTRA: Record<number, number> = { 34: 12, 44: 6, 84: -12, 154: 6, 204: 4, 234: -8, 244: 16 };
 /** ...and ones that were easy even at 18 moves: part 2 keeps two goals. */
 const STAGE_FULL = new Set<number>([84, 184, 234]);
 /** ...and ones whose part 1 was the hard part: part 1 keeps one goal. */
@@ -1024,39 +1041,39 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   19: { moves: 44, stars: [3100, 6800, 7900] },
   22: { moves: 21, stars: [1900, 4200, 5400] },
   24: { moves: 29, stars: [4000, 8900, 11100] },
-  26: { moves: 18, stars: [2300, 5100, 6200] },
+  26: { moves: 18, stars: [2300, 5100, 6400] },
   29: { moves: 45, stars: [2400, 5300, 6000] },
   31: { moves: 21, stars: [2900, 6400, 7800] },
   32: { moves: 45, stars: [4700, 10500, 12500] },
   34: { moves: 36, stars: [6700, 14900, 17300] },
   36: { moves: 29, stars: [5100, 11300, 14700] },
-  39: { moves: 43, stars: [3500, 7800, 8800] },
+  39: { moves: 43, stars: [7000, 7800, 8800] },
   42: { moves: 27, stars: [2300, 5100, 6100] },
   44: { moves: 45, stars: [5900, 13100, 15100] },
   49: { moves: 45, stars: [4500, 9900, 12500] },
   51: { moves: 33, stars: [3200, 7100, 8200] },
-  52: { moves: 18, stars: [2400, 5300, 6500] },
+  52: { moves: 22, stars: [2900, 6400, 8200] },
   54: { moves: 45, stars: [6600, 14700, 17500] },
   56: { moves: 45, stars: [4100, 9200, 11300] },
   59: { moves: 35, stars: [4200, 9400, 11600] },
   62: { moves: 18, stars: [2000, 4500, 6300] },
   64: { moves: 34, stars: [4500, 10100, 12300] },
   66: { moves: 27, stars: [2800, 6200, 8200] },
-  69: { moves: 33, stars: [4000, 8900, 9600] },
+  69: { moves: 33, stars: [7500, 8900, 9600] },
   71: { moves: 29, stars: [3200, 7000, 9200] },
   72: { moves: 26, stars: [2800, 6200, 8200] },
   74: { moves: 45, stars: [7400, 16400, 19800] },
   76: { moves: 20, stars: [2400, 5400, 6800] },
-  79: { moves: 37, stars: [4900, 10800, 11900] },
-  82: { moves: 20, stars: [2300, 5200, 6200] },
+  79: { moves: 37, stars: [9000, 10800, 11900] },
+  82: { moves: 25, stars: [2900, 6500, 7900] },
   84: { moves: 18, stars: [2700, 6000, 7600] },
-  86: { moves: 25, stars: [3200, 7000, 8500] },
-  89: { moves: 20, stars: [2200, 4800, 6000] },
-  91: { moves: 22, stars: [2600, 5900, 7800] },
-  92: { moves: 18, stars: [2300, 5100, 6600] },
+  86: { moves: 22, stars: [2800, 6200, 7300] },
+  89: { moves: 26, stars: [3200, 7000, 8400] },
+  91: { moves: 25, stars: [3200, 7100, 8600] },
+  92: { moves: 24, stars: [2800, 6100, 7500] },
   94: { moves: 19, stars: [4300, 9600, 11600] },
-  96: { moves: 18, stars: [2300, 5000, 6600] },
-  99: { moves: 29, stars: [3400, 7500, 8800] },
+  96: { moves: 21, stars: [2600, 5900, 7000] },
+  99: { moves: 27, stars: [3200, 7100, 8400] },
   102: { moves: 43, stars: [2700, 6000, 7400] },
   104: { moves: 30, stars: [4200, 9400, 11500] },
   109: { moves: 44, stars: [5900, 13000, 16000] },
@@ -1065,7 +1082,7 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   114: { moves: 31, stars: [5500, 12100, 16400] },
   116: { moves: 29, stars: [5400, 12000, 15500] },
   119: { moves: 22, stars: [4600, 10200, 14200] },
-  121: { moves: 26, stars: [2800, 6200, 7900] },
+  121: { moves: 31, stars: [3400, 7500, 9200] },
   122: { moves: 29, stars: [2100, 4600, 5600] },
   124: { moves: 43, stars: [5600, 12400, 14800] },
   129: { moves: 35, stars: [3500, 7700, 9800] },
@@ -1077,32 +1094,32 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   142: { moves: 18, stars: [2000, 4400, 5400] },
   144: { moves: 38, stars: [5100, 11300, 13900] },
   146: { moves: 21, stars: [2700, 6000, 7500] },
-  149: { moves: 43, stars: [5000, 11100, 12200] },
+  149: { moves: 43, stars: [10000, 11100, 12200] },
   152: { moves: 18, stars: [1800, 4100, 5000] },
   154: { moves: 45, stars: [5300, 11800, 14200] },
   156: { moves: 30, stars: [3600, 8000, 9600] },
   159: { moves: 29, stars: [2700, 6000, 7600] },
   161: { moves: 28, stars: [3100, 6900, 8500] },
-  162: { moves: 20, stars: [4000, 8900, 11100] },
+  162: { moves: 23, stars: [4600, 10300, 12700] },
   164: { moves: 36, stars: [5300, 11700, 13700] },
   166: { moves: 21, stars: [2700, 6100, 7400] },
   169: { moves: 31, stars: [2600, 5700, 8000] },
   171: { moves: 25, stars: [4800, 10700, 14400] },
-  172: { moves: 21, stars: [4100, 9100, 12600] },
+  172: { moves: 24, stars: [4500, 10100, 13000] },
   174: { moves: 36, stars: [5000, 11200, 14100] },
   176: { moves: 30, stars: [3900, 8600, 10500] },
-  179: { moves: 39, stars: [5500, 12200, 13300] },
+  179: { moves: 39, stars: [11000, 12200, 13300] },
   181: { moves: 45, stars: [4400, 9800, 12100] },
   182: { moves: 24, stars: [2500, 5600, 6900] },
   184: { moves: 26, stars: [5800, 13000, 15200] },
   186: { moves: 28, stars: [3400, 7700, 9000] },
   189: { moves: 34, stars: [4600, 10300, 12700] },
   191: { moves: 21, stars: [2700, 6000, 7500] },
-  192: { moves: 20, stars: [2600, 5800, 7200] },
+  192: { moves: 25, stars: [3300, 7400, 9200] },
   194: { moves: 34, stars: [5000, 11100, 14900] },
   196: { moves: 22, stars: [2900, 6500, 8200] },
   199: { moves: 30, stars: [4700, 10500, 13500] },
-  201: { moves: 24, stars: [2900, 6400, 8100] },
+  201: { moves: 29, stars: [3400, 7600, 9800] },
   202: { moves: 18, stars: [1800, 4000, 4900] },
   204: { moves: 45, stars: [5900, 13100, 14500] },
   206: { moves: 28, stars: [3500, 7900, 9700] },
@@ -1124,7 +1141,7 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   239: { moves: 32, stars: [3000, 6600, 8000] },
   241: { moves: 32, stars: [6100, 13500, 16400] },
   242: { moves: 39, stars: [3300, 7300, 8200] },
-  244: { moves: 45, stars: [7300, 16200, 18400] },
+  244: { moves: 45, stars: [7400, 16500, 19200] },
   246: { moves: 30, stars: [3800, 8400, 10200] },
   249: { moves: 39, stars: [3500, 7900, 10300] },
 };
@@ -1132,13 +1149,6 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
 /** Which levels get a boss or a shape. */
 export const isBossId = (id: number) => id % 5 === 0;
 export const isShapedId = (id: number) => id > 10 && id % 5 >= 2;
-
-/** Every level's board before the variety pass: the Daily and Endless walks build their layouts from these, so they stay as tuned. */
-export const CLASSIC_LAYOUTS: Level[] = BASE_LEVELS.map((lv) => {
-  let out = isBossId(lv.id) ? bossLevel(lv) : isShapedId(lv.id) ? shapedLevel(lv) : lv;
-  if (isMergeId(lv.id)) out = mergeLevel(out);
-  return out;
-});
 
 export const LEVELS: Level[] = BASE_LEVELS.map((lv) => {
   let out = isBossId(lv.id) ? bossLevel(lv) : isShapedId(lv.id) ? shapedLevel(lv) : lv;

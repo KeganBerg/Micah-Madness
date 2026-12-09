@@ -3,8 +3,9 @@
 // A puzzle is built from a seed out of the pieces the map already uses (mud, yarn, leaves, bubbles,
 // parcels, burrs, junk, board shapes, bosses, merging). Only seeds in POOL are ever played: each one was
 // played by the sim bot (scripts/puzzles.test.ts) and carries the move limits that hit set win rates.
-import { CLASSIC_LAYOUTS, LEVELS, SHAPES, ZONES, type BossId, type Goal, type Level } from './levels';
+import { LEVELS, SHAPES, ZONES, type BossId, type Goal, type Level } from './levels';
 import { POOL } from './puzzle-pool';
+import { PUZZLE_LAYOUTS } from './puzzle-layouts';
 import type { SaveData } from './save';
 
 export const DAILY_ID = 3000;
@@ -36,16 +37,8 @@ export function hash(s: string): number {
 
 type Layer = 'mud' | 'yarn' | 'leaves' | 'bubbles' | 'boxes' | 'burrs';
 const LAYERS: Layer[] = ['mud', 'yarn', 'leaves', 'bubbles', 'boxes', 'burrs'];
-/** Every layout the map already uses, per layer (all known to play fairly). */
-const LAYOUTS: Record<Layer, string[][]> = (() => {
-  const out = {} as Record<Layer, string[][]>;
-  for (const k of LAYERS) {
-    const seen = new Map<string, string[]>();
-    for (const lv of CLASSIC_LAYOUTS) if (lv[k]) seen.set(lv[k]!.join('/'), lv[k]!);
-    out[k] = [...seen.values()];
-  }
-  return out;
-})();
+/** Every layout the map used when the puzzle pool was tuned, per layer (all known to play fairly). */
+const LAYOUTS: Record<Layer, string[][]> = PUZZLE_LAYOUTS;
 
 const cellsOf = (rows?: string[]) => {
   const s = new Set<number>();
