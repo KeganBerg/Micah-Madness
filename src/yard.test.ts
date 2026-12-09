@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, DECOR, areaOpen, clampSpot, museum, placeDecor, yardScene, yardTime } from './yard';
+import { AREAS, DECOR, areaOpen, clampSpot, isIndoors, museum, placeDecor, yardScene, yardTime } from './yard';
 import { LEVELS } from './levels';
 import { SNACKS } from './snacks';
 
@@ -21,7 +21,7 @@ describe("Micah's Yard", () => {
   });
 
   it('opens Yoshi’s Corner, the Garden and the Front Porch as you clear levels further along the map', () => {
-    const [back, , yoshi, garden, porch] = AREAS;
+    const [back, yoshi, garden, porch] = (['back', 'yoshi', 'garden', 'porch'] as const).map((id) => AREAS.find((a) => a.id === id)!);
     expect(areaOpen(back, {})).toBe(true);
     expect(areaOpen(yoshi, { 14: 3 })).toBe(false);
     expect(areaOpen(yoshi, { 15: 1 })).toBe(true);
@@ -55,6 +55,29 @@ describe("Micah's Yard", () => {
     expect(winter).not.toContain('xmas-lights');
     // Fall leaves stay outside.
     expect(yardScene(mine, 'm.png', { area: 'living', time: 'day', ate: [], season: 'fall' })).not.toContain('ground-bits');
+  });
+
+  it('has Grace’s Room: her bedroom, Micah’s bed by the window, lights glowing after dark', () => {
+    const room = AREAS.find((a) => a.id === 'room')!;
+    expect(room.name).toBe('Grace’s Room');
+    expect(areaOpen(room, { 19: 3 })).toBe(false);
+    expect(areaOpen(room, { 20: 1 })).toBe(true);
+    expect(isIndoors('room')).toBe(true);
+    const mine = DECOR.filter((d) => d.area === 'room').map((d) => d.id);
+    expect(mine).toEqual(expect.arrayContaining(['dogbed', 'tvdresser', 'cornershelf', 'pinklamp', 'cart', 'monstera', 'desk', 'wicker']));
+    // Every item id in the yard is unique.
+    expect(new Set(DECOR.map((d) => d.id)).size).toBe(DECOR.length);
+    const night = yardScene(mine, 'm.png', { area: 'room', time: 'night', ate: [] });
+    expect(night).toContain('data-id="dogbed"');
+    expect(night).toContain('gr-lampglow');
+    expect(night).toContain('gr-neonglow');
+    expect(night).not.toContain('lamp-off');
+    expect(night).not.toContain('firefly');
+    expect(night).not.toContain('yard-ark');
+    const day = yardScene(mine, 'm.png', { area: 'room', time: 'day', ate: [], season: 'fall' });
+    expect(day).toContain('lamp-off');
+    expect(day).not.toContain('ground-bits');
+    expect(yardScene(mine, 'm.png', { area: 'room', time: 'dusk', ate: [], snowy: true })).not.toContain('xmas-lights');
   });
 
   it('follows the clock: day, sunset, night', () => {

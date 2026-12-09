@@ -974,7 +974,17 @@ button, label, .tappable { --tap-scale: .9; touch-action: manipulation; -webkit-
 @keyframes bulb-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .bulb, .xmas-lights.lit { animation: none; } }
 /* Living Room: the stove fire flickers, the lamp switches, the record turns, the tree twinkles, snow falls past the window. */
-.lamp-off .lr-light, .lamp-off .lr-lampglow { display: none; }
+.lamp-off .lr-light, .lamp-off .lr-lampglow, .lamp-off .gr-pinklight, .lamp-off .gr-lampglow { display: none; }
+.gr-tv-on, .gr-tvglow { display: none; }
+.tv-on .gr-tv-on, .tv-on .gr-tvglow { display: inline; }
+.gr-bulb { animation: bulb-twinkle 2.6s ease-in-out infinite; }
+.gr-bulb.t1 { animation-delay: -.9s; }
+.gr-bulb.t2 { animation-delay: -1.7s; }
+.gr-bub { animation: gr-bub 2.4s linear infinite; }
+.gr-bub.b1 { animation-delay: -.8s; }
+.gr-bub.b2 { animation-delay: -1.6s; }
+@keyframes gr-bub { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(-16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gr-bulb, .gr-bub { animation: none; } }
 .stove-flames .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flicker .38s ease-in-out infinite alternate; }
 .stove-flames .flame.f2 { animation-duration: .27s; animation-delay: -.1s; }
 .stove-glow, .stove-room-glow { animation: lr-warm 3.2s ease-in-out infinite; }

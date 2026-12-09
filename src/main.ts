@@ -84,7 +84,7 @@ import {
   type SaveData,
 } from './save';
 import { startNightLight } from './nightlight';
-import { AREAS, DECOR, areaOpen, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
+import { AREAS, DECOR, areaOpen, isIndoors, museum, placeDecor, yardScene, yardTime, type YardArea, type YardTime } from './yard';
 import { SNACKS } from './snacks';
 import { adventReady, adventText, openAdvent } from './advent';
 import { ADVENT_STAR, NEW_YEAR_HAT, PER_PRESENT, claimWrapUp, newYearNight, wrapUpDue, type WrapUp } from './newyear';
@@ -827,7 +827,7 @@ function showYard(): void {
   const snowy = season === 'winter';
   const giftDay = adventReady(save, new Date(), ADVENT_PREVIEW);
   const newYear = newYearNight(new Date(), NEWYEAR_PREVIEW);
-  const fireworks = newYear && time !== 'day' && area.id !== 'porch' && area.id !== 'living';
+  const fireworks = newYear && time !== 'day' && area.id !== 'porch' && !isIndoors(area.id);
   const nextLocked = AREAS.find((a) => !areaOpen(a, save.stars));
   const tabs = AREAS.map((a) => {
     const open = areaOpen(a, save.stars);
@@ -847,6 +847,8 @@ function showYard(): void {
       ? '<b>Happy New Year!</b> Fireworks tonight.'
       : area.id === 'living'
       ? 'Stay cozy. Tap the window for rain.'
+      : area.id === 'room'
+      ? 'Micah’s favorite nap spot.'
       : 'Tap to play. Catch snacks before Micah does!';
   const now = new Date();
   const caps = captionsFor({ area: area.id, areaName: area.name, snowy, season, date: now });
@@ -858,7 +860,7 @@ function showYard(): void {
     const did = cared.includes(c.id);
     return `<button class="care-btn${did ? ' done' : ''}${open ? '' : ' shut'}" data-care="${c.id}" aria-label="${c.name}${did ? ', done today' : open ? '' : ', after sunset'}">${CARE_ICONS[c.id]}</button>`;
   }).join('')}</div>`;
-  const sceneHtml = `<div class="yard-frame">${careTray}${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && area.id !== 'living' ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
+  const sceneHtml = `<div class="yard-frame">${careTray}${yardScene(owned, costumeUrl(save.costume), { area: area.id, time, ate, dig: { x: digAt[0], y: digAt[1], ready: digReady }, gift: giftDay, snowy, season, layout: save.layout, fireworks })}${season !== 'summer' && !isIndoors(area.id) ? '<canvas class="yard-snow" aria-hidden="true"></canvas>' : ''}</div>`;
   const chip = (kind: string, value: string, label: string, on: boolean) =>
     `<button class="chip${on ? ' on' : ''}" data-${kind}="${value}" aria-pressed="${on}">${label}</button>`;
   const photoPanel = `

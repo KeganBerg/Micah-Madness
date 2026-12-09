@@ -10,9 +10,10 @@ import { moundSVG } from './dig';
 import { presentSVG } from './advent';
 import { fireworks } from './newyear';
 import type { Season } from './season';
+import { cartArt, cornerShelfArt, deskArt, dogBedArt, gracesRoom, grGlow, monsteraArt, pinkLampArt, tvDresserArt, wickerArt } from './room';
 import { TREE_AT, christmasTree, floorLampArt, ladderShelfArt, livingRoom, ottomanArt, plantArt, roomGlow, rugArt, snugglePileArt, stoveArt } from './living';
 
-export type YardArea = 'back' | 'living' | 'yoshi' | 'garden' | 'porch' | 'lake' | 'treehouse';
+export type YardArea = 'back' | 'living' | 'yoshi' | 'room' | 'garden' | 'porch' | 'lake' | 'treehouse';
 export type YardTime = 'day' | 'dusk' | 'night';
 
 export interface Decor {
@@ -44,11 +45,15 @@ export const AREAS: AreaInfo[] = [
   { id: 'back', name: 'Backyard', opensAt: 0 },
   { id: 'living', name: 'Living Room', opensAt: 10 },
   { id: 'yoshi', name: 'Yoshi’s Corner', opensAt: 15 },
+  { id: 'room', name: 'Grace’s Room', opensAt: 20 },
   { id: 'garden', name: 'Garden', opensAt: 30 },
   { id: 'porch', name: 'Front Porch', opensAt: 60 },
   { id: 'lake', name: 'Lakeside', opensAt: 150 },
   { id: 'treehouse', name: 'Treehouse', opensAt: 200 },
 ];
+
+/** The indoor parts: calm (nothing falls from the sky), no squirrel, no snow or fireworks. */
+export const isIndoors = (area: YardArea): boolean => area === 'living' || area === 'room';
 
 export const areaOpen = (a: AreaInfo, stars: Record<number, number>): boolean => !a.opensAt || (stars[a.opensAt] ?? 0) > 0;
 
@@ -490,6 +495,15 @@ export const DECOR: Decor[] = [
   { id: 'ottoman', area: 'living', name: 'Ottoman', desc: 'Records on top. Toys inside.', cost: 6, x: 284, y: 168, w: 70, svg: ottomanArt },
   { id: 'stove', area: 'living', name: 'Wood Stove', desc: 'Toasty paws.', cost: 8, x: 178, y: 104, w: 72, svg: stoveArt },
   { id: 'pile', area: 'living', name: 'Snuggle Pile', desc: 'Room for three.', cost: 8, x: 50, y: 186, w: 120, svg: snugglePileArt },
+  // Grace's Room, drawn from Grace's bedroom
+  { id: 'dogbed', area: 'room', name: 'Micah’s Bed', desc: 'Her plush sleeps here too.', cost: 8, x: 172, y: 186, w: 116, svg: dogBedArt },
+  { id: 'tvdresser', area: 'room', name: 'Dresser and TV', desc: 'Tap for TV.', cost: 6, x: 42, y: 110, w: 78, svg: tvDresserArt },
+  { id: 'cornershelf', area: 'room', name: 'Corner Shelf', desc: 'Books and her paw print.', cost: 6, x: 112, y: 76, w: 112, svg: cornerShelfArt },
+  { id: 'pinklamp', area: 'room', name: 'Pink Lamp', desc: 'Tap it on and off.', cost: 4, x: 100, y: 120, w: 68, svg: pinkLampArt },
+  { id: 'cart', area: 'room', name: 'Rainbow Cart', desc: 'Ten drawers. One has treats.', cost: 5, x: 182, y: 92, w: 92, svg: cartArt },
+  { id: 'monstera', area: 'room', name: 'Monstera', desc: 'She tried a leaf. Twice.', cost: 3, x: 252, y: 92, w: 96, svg: monsteraArt },
+  { id: 'desk', area: 'room', name: 'Grace’s Desk', desc: 'Pink keys, blue flowers.', cost: 6, x: 0, y: 186, w: 116, svg: deskArt },
+  { id: 'wicker', area: 'room', name: 'Flower Shelf', desc: 'A bunny on top. Not Buttercup.', cost: 5, x: 260, y: 196, w: 100, svg: wickerArt },
 ];
 
 // ───────────────────────────── moving things around ─────────────────────────────
@@ -879,6 +893,7 @@ const lampGlow = (d: Decor) =>
 export const GROUND: Record<YardArea, { x0: number; x1: number; y0: number; y1: number }> = {
   back: { x0: 24, x1: 336, y0: 100, y1: 292 },
   living: { x0: 24, x1: 336, y0: 186, y1: 292 },
+  room: { x0: 24, x1: 336, y0: 192, y1: 292 },
   yoshi: { x0: 24, x1: 336, y0: 100, y1: 292 },
   garden: { x0: 24, x1: 336, y0: 104, y1: 292 },
   porch: { x0: 24, x1: 336, y0: 128, y1: 292 },
@@ -890,6 +905,7 @@ export const GROUND: Record<YardArea, { x0: number; x1: number; y0: number; y1: 
 export const START: Record<YardArea, { micah: [number, number]; yoshi: [number, number]; bunny: [number, number] }> = {
   back: { micah: [228, 196], yoshi: [96, 270], bunny: [160, 292] },
   living: { micah: [200, 236], yoshi: [176, 282], bunny: [262, 272] },
+  room: { micah: [150, 232], yoshi: [128, 282], bunny: [196, 214] },
   yoshi: { micah: [230, 250], yoshi: [176, 170], bunny: [300, 282] },
   garden: { micah: [180, 250], yoshi: [150, 284], bunny: [270, 200] },
   porch: { micah: [180, 190], yoshi: [110, 270], bunny: [270, 276] },
@@ -898,9 +914,9 @@ export const START: Record<YardArea, { micah: [number, number]; yoshi: [number, 
 };
 
 /** Fallen leaves (fall) or little flowers (spring) dotted over the grass. */
-const GRASS_TOP: Record<YardArea, number> = { back: 96, living: 300, yoshi: 104, garden: 100, porch: 214, lake: 172, treehouse: 112 };
+const GRASS_TOP: Record<YardArea, number> = { back: 96, living: 300, room: 300, yoshi: 104, garden: 100, porch: 214, lake: 172, treehouse: 112 };
 function groundBits(area: YardArea, time: YardTime): string {
-  if ((look !== 'fall' && look !== 'spring') || area === 'living') return '';
+  if ((look !== 'fall' && look !== 'spring') || isIndoors(area)) return '';
   const night = time === 'night';
   const top = GRASS_TOP[area];
   const n = look === 'fall' ? 26 : 20;
@@ -937,6 +953,12 @@ export const GIFT_AT: [number, number] = [320, 138];
 function indoorLight(built: Decor[], time: YardTime, tree: boolean): string {
   const shade = time === 'night' ? '<rect class="yard-dark" width="360" height="300" fill="#24130a" opacity=".3" pointer-events="none"/>' : time === 'dusk' ? '<rect width="360" height="300" fill="#ff9a50" opacity=".08" pointer-events="none"/>' : '';
   return shade + roomGlow({ lamp: built.find((d) => d.id === 'floorlamp'), stove: built.find((d) => d.id === 'stove'), tree, time });
+}
+
+/** Grace's Room after dark: dim and warm, with the pink lamp, the TV and the fairy lights glowing. */
+function roomLight(built: Decor[], time: YardTime): string {
+  const shade = time === 'night' ? '<rect class="yard-dark" width="360" height="300" fill="#1a1020" opacity=".3" pointer-events="none"/>' : time === 'dusk' ? '<rect width="360" height="300" fill="#ff9a70" opacity=".07" pointer-events="none"/>' : '';
+  return shade + grGlow({ lamp: built.find((d) => d.id === 'pinklamp'), tv: built.find((d) => d.id === 'tvdresser'), time });
 }
 
 export interface SceneOptions {
@@ -981,6 +1003,8 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
   let back = '';
   if (area === 'living') {
     back = livingRoom(time, look);
+  } else if (area === 'room') {
+    back = gracesRoom(time, look);
   } else if (area === 'back') {
     back = `${sky(time)}
       <g class="yard-ark live" role="button" aria-label="Noah's Ark, over the back fence" transform="translate(214 84) scale(.7)">${noahsArk().svg}</g>
@@ -1007,9 +1031,9 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
   const [bx, by] = START[area].bunny;
   const label = AREAS.find((a) => a.id === area)!.name;
   const built = here.filter((d) => owned.includes(d.id)).length;
-  return `<svg viewBox="0 0 360 300" class="yard-scene yard-${area} yard-${time}${area === 'living' && time === 'day' ? ' lamp-off' : ''}" role="img" aria-label="Micah's ${label} with ${built} of ${here.length} things built">
+  return `<svg viewBox="0 0 360 300" class="yard-scene yard-${area} yard-${time}${isIndoors(area) && time === 'day' ? ' lamp-off' : ''}" role="img" aria-label="Micah's ${label} with ${built} of ${here.length} things built">
     ${back}
-    ${snowy && area !== 'living' ? sceneLights(area, lampFor(time)) : ''}
+    ${snowy && !isIndoors(area) ? sceneLights(area, lampFor(time)) : ''}
     ${groundBits(area, time)}
     <g class="paws"></g>
     <g class="yard-layer">
@@ -1039,6 +1063,6 @@ export function yardScene(owned: string[], micahUrl: string, opts: SceneOptions 
         <text class="ym-emote" x="0" y="-82" text-anchor="middle"></text>
       </g>
     </g>
-    ${area === 'living' ? indoorLight(here.filter((d) => owned.includes(d.id)), time, snowy) : time === 'night' ? `<rect class="yard-dark" width="360" height="300" fill="#081826" opacity=".26" pointer-events="none"/>${owned.includes('lamp') && area === 'porch' ? lampGlow(placed.find((d) => d.id === 'lamp')!) : ''}${snowy ? '' : fireflies(12)}` : time === 'dusk' ? `<rect width="360" height="300" fill="#ff8a5c" opacity=".07" pointer-events="none"/>${snowy ? '' : fireflies(4)}` : ''}
+    ${area === 'living' ? indoorLight(here.filter((d) => owned.includes(d.id)), time, snowy) : area === 'room' ? roomLight(here.filter((d) => owned.includes(d.id)), time) : time === 'night' ? `<rect class="yard-dark" width="360" height="300" fill="#081826" opacity=".26" pointer-events="none"/>${owned.includes('lamp') && area === 'porch' ? lampGlow(placed.find((d) => d.id === 'lamp')!) : ''}${snowy ? '' : fireflies(12)}` : time === 'dusk' ? `<rect width="360" height="300" fill="#ff8a5c" opacity=".07" pointer-events="none"/>${snowy ? '' : fireflies(4)}` : ''}
   </svg>`;
 }
