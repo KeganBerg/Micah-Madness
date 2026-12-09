@@ -3,14 +3,29 @@ import { boxTotal, burrCount, bubbleCount, leafCount, mudCount, mudDepth, yarnCo
 import { JUNK_ITEMS } from '../src/ark';
 import { CHARGE, HELPS_PER_LEVEL, addCharge, helperCells, helperTurn, helpersOpen } from '../src/helpers';
 import { BOSSES } from '../src/bosses';
-import { bossDamage, isBossCell, isFixed, newBox, placeBoss, placeHoles, removeBoss, findMerge, mergePieces, tierOf, MAX_TIER, JUNK_KIND, burrsHit, hitBoxes, isBox, placeBoxes, applyClear, applyGravity, isJunk, junkAtBottom, junkIn, placeJunk, throwJunk, cloneGrid, comboClears, computeClear, createGrid, hasMove, isLegalSwap, key, popBubbles, shuffle, spreadLeaf, swap, unkey, type Grid, type Pos } from '../src/board';
+import { STEAL_EVERY, dropYoshi, muddyPaws, placeYoshi, surprisePieces, thiefArrives, thiefAt, thiefShooed, thiefSteals, yoshiAtBottom, yoshiHops, yoshiIn } from '../src/characters';
+import { bossDamage, isBossCell, isFixed, newBox, placeBoss, placeHoles, removeBoss, findMerge, mergePieces, tierOf, MAX_TIER, JUNK_KIND, burrsHit, hitBoxes, isBox, placeBoxes, applyClear, applyGravity, isJunk, isYoshi, junkAtBottom, junkIn, placeJunk, throwJunk, cloneGrid, comboClears, computeClear, createGrid, hasMove, isLegalSwap, key, popBubbles, shuffle, spreadLeaf, swap, unkey, type Grid, type Pos } from '../src/board';
 
-export interface Outcome { won: boolean; movesLeft: number; score: number; left: number[] }
+export interface Outcome { won: boolean; movesLeft: number; score: number; left: number[]; used: number; used1?: number }
 
 const powerOf = (sp: string): Power | null => (sp === 'bark' ? 'bark' : sp === 'micah' ? 'micah' : sp === 'zoomRow' || sp === 'zoomCol' ? 'zoomies' : null);
 
-/** `helpers`: the bot also calls Buttercup and Yoshi in whenever their heart is full (src/helpers.ts). */
+/**
+ * `helpers`: the bot also calls Buttercup and Yoshi in whenever their heart is full (src/helpers.ts).
+ * A two-part level plays part 1, then part 2 with the moves left plus the part's bonus (as in main.ts).
+ */
 export function play(lv: Level, smart = true, helpers = false): Outcome {
+  if (!lv.stage2) return playStage(lv, smart, helpers, true, 0);
+  const one = playStage({ ...lv, stage2: undefined }, smart, helpers, false, 0);
+  const pad = lv.stage2.goals.map(() => 1);
+  if (!one.won) return { ...one, left: [...one.left, ...pad] };
+  const { goals, moves, ...layers } = lv.stage2;
+  const two: Level = { id: lv.id, zone: lv.zone, kinds: lv.kinds, stars: lv.stars, goals, moves: one.movesLeft + moves, ...layers };
+  const out = playStage(two, smart, helpers, true, one.score);
+  return { ...out, left: [...one.left, ...out.left], used: one.used + out.used, used1: one.used };
+}
+
+function playStage(lv: Level, smart: boolean, helpers: boolean, lap: boolean, score0: number): Outcome {
   const grid: Grid = createGrid(8, 8, Math.random, lv.kinds);
   placeHoles(grid, lv.shape);
   if (lv.boss) placeBoss(grid, lv.boss.at);
@@ -26,16 +41,30 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
   const burr = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => lv.burrs?.[r]?.[c] === 'r'));
   const burrsLeft = () => burr.flat().filter(Boolean).length;
   let picked = false;
-  const locked = (r: number, c: number) => yarn[r][c] || bubble[r][c] || burr[r][c] || isBox(grid[r][c]) || isFixed(grid[r][c]);
+  const locked = (r: number, c: number) => yarn[r][c] || bubble[r][c] || burr[r][c] || isBox(grid[r][c]) || isFixed(grid[r][c]) || !!grid[r][c]?.thief;
   if ((lv.boxes || lv.burrs || lv.shape || lv.boss) && !hasMove(grid, locked)) shuffle(grid);
   const total = (g: Level['goals'][number]) => (g.type === 'mud' ? mudCount(lv) : g.type === 'yarn' ? yarnCount(lv) : g.type === 'leaves' ? leafCount(lv) : g.type === 'bubbles' ? bubbleCount(lv) : g.type === 'boxes' ? boxTotal(lv) : g.type === 'burrs' ? burrCount(lv) : 0);
   const leavesLeft = () => leaf.flat().filter(Boolean).length;
   let raked = false;
-  const rem = lv.goals.map((g) => (g.type === 'collect' || g.type === 'power' || g.type === 'junk' || g.type === 'merge' ? g.count : g.type === 'score' ? g.target : g.type === 'boss' ? lv.boss?.hp ?? 0 : total(g)));
+  const rem = lv.goals.map((g) => (g.type === 'collect' || g.type === 'power' || g.type === 'junk' || g.type === 'merge' || g.type === 'yoshi' || g.type === 'thief' ? g.count : g.type === 'score' ? g.target : g.type === 'boss' ? lv.boss?.hp ?? 0 : total(g)));
   const syncLeaves = () => lv.goals.forEach((g, i) => (g.type === 'leaves' && (rem[i] = leavesLeft())) || (g.type === 'burrs' && (rem[i] = burrsLeft())));
   if (junkGoal >= 0) placeJunk(grid, junkWant(), JUNK_ITEMS.length);
-  const fall = () => { const drops = applyGravity(grid, Math.random, lv.kinds); throwJunk(grid, drops, junkWant(), JUNK_ITEMS.length); };
-  let score = 0;
+  const yoshiGoal = lv.goals.findIndex((g) => g.type === 'yoshi');
+  const yoshiWant = () => (yoshiGoal < 0 ? 0 : Math.min(lv.yoshi ?? 1, Math.max(0, rem[yoshiGoal])));
+  if (yoshiGoal >= 0) placeYoshi(grid, yoshiWant());
+  const fall = () => {
+    const drops = applyGravity(grid, Math.random, lv.kinds);
+    throwJunk(grid, drops, junkWant(), JUNK_ITEMS.length);
+    dropYoshi(grid, drops, yoshiWant());
+  };
+  // The squirrel thief steals from the collect goals.
+  const thiefGoal = lv.goals.findIndex((g) => g.type === 'thief');
+  const wanted = () => lv.goals.flatMap((g, i) => (g.type === 'collect' && rem[i] > 0 ? [g.kind] : []));
+  const thiefBlocked = (r: number, c: number) => yarn[r][c] || bubble[r][c] || burr[r][c];
+  if (thiefGoal >= 0) thiefArrives(grid, wanted(), thiefBlocked);
+  let shooed = false;
+  let sinceSteal = 0;
+  let score = score0;
   const done = () => lv.goals.every((g, i) => (g.type === 'score' ? score >= g.target : rem[i] <= 0));
 
   const cascade = (pref: Pos[], forced: number[]): number => {
@@ -45,10 +74,12 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
       const res = computeClear(grid, pref, forced);
       if (res.cleared.size === 0) {
         // Micah eats any junk that reached the bottom row, and more falls in.
-        const eat = junkAtBottom(grid);
-        if (!eat.length) break;
-        for (const [r, c] of eat) grid[r][c] = null;
-        rem[junkGoal] -= eat.length;
+        const eat = junkGoal >= 0 ? junkAtBottom(grid) : [];
+        const home = yoshiGoal >= 0 ? yoshiAtBottom(grid) : [];
+        if (!eat.length && !home.length) break;
+        for (const [r, c] of [...eat, ...home]) grid[r][c] = null;
+        if (eat.length) rem[junkGoal] -= eat.length;
+        if (home.length) { rem[yoshiGoal] -= home.length; score += home.length * 200; }
         fall();
         continue;
       }
@@ -62,6 +93,12 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
       lv.goals.forEach((g, i) => g.type === 'boxes' && (rem[i] -= torn));
       score += res.cleared.size * 20 * chain + res.created.length * 100;
       if (junkGoal >= 0) rem[junkGoal] -= junkIn(grid, res.cleared);
+      if (yoshiGoal >= 0) rem[yoshiGoal] -= yoshiIn(grid, res.cleared);
+      if (thiefGoal >= 0 && thiefShooed(thiefAt(grid), res.cleared)) {
+        const at = thiefAt(grid)!;
+        grid[at[0]][at[1]]!.thief = false;
+        rem[thiefGoal]--; shooed = true; score += 200;
+      }
       lv.goals.forEach((g, i) => {
         if (g.type === 'collect') rem[i] -= res.collected[g.kind];
         if (g.type === 'power') rem[i] -= res.created.filter((cr) => powerOf(cr.tile.special) === g.power).length;
@@ -104,13 +141,16 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
       if (lv.goals.some((g, i) => g.type === 'yarn' && rem[i] > 0) && yarn[rr][cc]) v += smart ? 5 : 3;
       if (leaf[rr][cc]) v += smart ? 6 : 3;
     }
-    if (junkGoal >= 0 && rem[junkGoal] > 0) {
-      v += junkIn(g2, res.cleared) * (smart ? 10 : 5);
-      // Junk drops one row for every cell cleared below it; the lower it ends up the better.
+    const sinkJunk = junkGoal >= 0 && rem[junkGoal] > 0, sinkYoshi = yoshiGoal >= 0 && rem[yoshiGoal] > 0;
+    if (thiefGoal >= 0 && rem[thiefGoal] > 0 && thiefShooed(thiefAt(g2), res.cleared)) v += smart ? 9 : 4;
+    if (sinkJunk || sinkYoshi) {
+      if (sinkJunk) v += junkIn(g2, res.cleared) * (smart ? 10 : 5);
+      if (sinkYoshi) v += yoshiIn(g2, res.cleared) * (smart ? 10 : 5);
+      // Junk (and Yoshi) drop one row for every cell cleared below; the lower they end up the better.
       for (let c = 0; c < 8; c++) {
         let below = 0;
         for (let r = 7; r >= 0; r--) {
-          if (isJunk(g2[r][c])) v += below * (smart ? 2 + r * 0.6 : 1);
+          if ((sinkJunk && isJunk(g2[r][c])) || (sinkYoshi && isYoshi(g2[r][c]))) v += below * (smart ? 2 + r * 0.6 : 1);
           if (res.cleared.has(key(r, c))) below++;
         }
       }
@@ -134,6 +174,7 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
   let uses = 0;
   const turn = Math.floor(Math.random() * 2);
   let moves = lv.moves;
+  let made = 0;
   while (moves > 0 && !done()) {
     let best: [Pos, Pos] | null = null; let bestV = -1;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
@@ -141,7 +182,7 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
       if (b[0] > 7 || b[1] > 7 || locked(r, c) || locked(b[0], b[1]) || !isLegalSwap(grid, a, b)) continue;
       let v = value(a, b);
       // Swapping junk itself one row down.
-      if (junkGoal >= 0 && dr === 1 && isJunk(grid[r][c])) v += smart ? 4 + r : 2;
+      if (dr === 1 && ((junkGoal >= 0 && isJunk(grid[r][c])) || (yoshiGoal >= 0 && isYoshi(grid[r][c])))) v += smart ? 4 + r : 2;
       if (v > bestV) { bestV = v; best = [a, b]; }
     }
     // Merge levels: a merge toward a merge goal (or two golden pieces into a Micah piece) is worth a lot.
@@ -161,8 +202,10 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
     }
     if (!best && !merge) { shuffle(grid); continue; }
     moves--;
+    made++;
     raked = false;
     picked = false;
+    shooed = false;
     const merging = !!merge && mergeV >= bestV;
     if (merging) {
       const [a, b]: [Pos, Pos] = merge!;
@@ -195,6 +238,29 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
       charge = 0; uses++;
       cascade([], aim);
     }
+    // Yoshi hops down a row every other move (main.ts).
+    if (yoshiGoal >= 0 && rem[yoshiGoal] > 0 && made % 2 === 0 && !done() && yoshiHops(grid, locked).length) cascade([], []);
+    // The squirrel: a new one comes once one is shooed; one left alone steals every few moves (main.ts).
+    if (thiefGoal >= 0 && rem[thiefGoal] > 0 && !done()) {
+      const at = thiefAt(grid);
+      if (!at) { thiefArrives(grid, wanted(), thiefBlocked); sinceSteal = 0; }
+      else if (!shooed && ++sinceSteal >= STEAL_EVERY) {
+        sinceSteal = 0;
+        const { kind } = thiefSteals(grid, at, wanted(), thiefBlocked);
+        lv.goals.forEach((g, i) => { if (g.type === 'collect' && g.kind === kind && rem[i] > 0) rem[i] = Math.min(g.count, rem[i] + 1); });
+        fall();
+        cascade([], []);
+      }
+    }
+    // A mid-level surprise, once, after `at` moves.
+    if (lv.surprise && made === lv.surprise.at && !done()) {
+      const k = lv.surprise.kind;
+      if (k === 'moves') moves += 3;
+      else if (k === 'mud') {
+        const n = muddyPaws(grid, mud, (r, c) => leaf[r][c]).length;
+        lv.goals.forEach((g, i) => g.type === 'mud' && (rem[i] += n));
+      } else surprisePieces(grid, k, locked);
+    }
     // A merge never makes leaves or burrs spread (main.ts).
     if (merging) raked = picked = true;
     if (!raked && leavesLeft() > 0) { spreadLeaf(leaf, (r, c) => mud[r][c] > 0 || yarn[r][c] || bubble[r][c] || burr[r][c] || isBox(grid[r][c])); syncLeaves(); }
@@ -216,7 +282,8 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
   }
   const won = done();
   const movesLeft = won ? moves : 0;
-  if (won && moves > 0) {
+  const used = made;
+  if (lap && won && moves > 0) {
     // Victory lap, as in main.ts.
     const forced: number[] = [];
     for (let i = 0; i < Math.min(moves, 12); i++) {
@@ -229,8 +296,8 @@ export function play(lv: Level, smart = true, helpers = false): Outcome {
     score += moves * 100;
     cascade([], forced);
   }
-  const left = lv.goals.map((g, i) => (g.type === 'score' ? Math.max(0, g.target - score) / g.target : Math.max(0, rem[i]) / (g.type === 'collect' || g.type === 'power' || g.type === 'junk' || g.type === 'merge' ? g.count : Math.max(1, total(g)))));
-  return { won, movesLeft, score, left };
+  const left = lv.goals.map((g, i) => (g.type === 'score' ? Math.max(0, g.target - score) / g.target : Math.max(0, rem[i]) / (g.type === 'collect' || g.type === 'power' || g.type === 'junk' || g.type === 'merge' || g.type === 'yoshi' || g.type === 'thief' ? g.count : Math.max(1, total(g)))));
+  return { won, movesLeft, score, left, used };
 }
 
 export function summarize(lv: Level, n: number, smart = true, helpers = false) {
@@ -240,7 +307,7 @@ export function summarize(lv: Level, n: number, smart = true, helpers = false) {
   const scores = wins.map((o) => o.score).sort((a, b) => a - b);
   const q = (p: number) => scores[Math.floor(p * (scores.length - 1))] ?? 0;
   const p85 = q(0.85);
-  const stuck = lv.goals.map((_, i) => runs.filter((o) => !o.won && o.left[i] > 0).length);
+  const stuck = runs[0].left.map((_, i) => runs.filter((o) => !o.won && o.left[i] > 0).length);
   return {
     win: pct(wins.length),
     spare: wins.length ? +(wins.reduce((s, o) => s + o.movesLeft, 0) / wins.length).toFixed(1) : 0,
@@ -255,8 +322,10 @@ export function summarize(lv: Level, n: number, smart = true, helpers = false) {
 /** Moves the bot needed to finish each run when given plenty (Infinity = never finished). The bot ignores the move
  * limit, so the win rate at any limit M is the share of runs that needed M or fewer. */
 export function movesNeeded(lv: Level, n: number, smart = true): number[] {
+  // A two-part level's limit doesn't count part 2's bonus moves (but part 1 alone must fit it); a surprise's +3 moves don't count either.
   const roomy = { ...lv, moves: 150 };
-  return Array.from({ length: n }, () => { const o = play(roomy, smart); return o.won ? roomy.moves - o.movesLeft : Infinity; }).sort((a, b) => a - b);
+  const bonus = lv.stage2?.moves ?? 0;
+  return Array.from({ length: n }, () => { const o = play(roomy, smart); return o.won ? Math.max(1, o.used1 ?? 0, o.used - bonus) : Infinity; }).sort((a, b) => a - b);
 }
 
 /** Levels 101 on that bring in something new: kept gentle, like the early intros. */
