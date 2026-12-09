@@ -1043,7 +1043,8 @@ export function startYard(
         setPose('dig');
         sfx.whoosh();
         gift.classList.add('tearing');
-        if (!(await wait(1300, t))) return;
+        // Called away mid-tear: the present stops shaking and waits for another tap.
+        if (!(await wait(1300, t))) return void gift.classList.remove('tearing');
         if (gift.classList.contains('opened')) return;
         gift.classList.add('opened');
         hooks.onGift?.();

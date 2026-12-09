@@ -2616,8 +2616,18 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
     for (const [id, el] of tileEls) if (!live.has(id)) (el.remove(), tileEls.delete(id));
   }
 
-  function say(text: string, mood: 'happy' | 'big' | 'sad' = 'happy') {
+  /** Micah's bubble never makes the row taller (that would shove the board mid-swap): long lines get a smaller font. */
+  const infoRow = screen.querySelector<HTMLDivElement>('.info-row')!;
+  function setBubble(text: string) {
     bubble.textContent = text;
+    bubble.classList.remove('fit1', 'fit2');
+    const room = infoRow.clientHeight;
+    if (!room) return;
+    if (bubble.offsetHeight > room) bubble.classList.add('fit1');
+    if (bubble.offsetHeight > room) bubble.classList.replace('fit1', 'fit2');
+  }
+  function say(text: string, mood: 'happy' | 'big' | 'sad' = 'happy') {
+    setBubble(text);
     bubble.classList.remove('show');
     void bubble.offsetWidth;
     bubble.classList.add('show');
@@ -2824,7 +2834,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
         if (busy || over) return;
         mascot.classList.remove('bounce', 'shake', 'cheer');
         mascot.classList.add('sleepy');
-        bubble.textContent = 'Zzz… psst, try the wiggling pieces.';
+        setBubble('Zzz… psst, try the wiggling pieces.');
       }, 8000);
     }, 6000);
   }
@@ -3861,7 +3871,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
       }
       clearHint();
       sfx.lose();
-      bubble.textContent = 'Yawn\u2026 Micah\u2019s sleepy.';
+      setBubble('Yawn\u2026 Micah\u2019s sleepy.');
       bubble.classList.remove('show');
       void bubble.offsetWidth;
       bubble.classList.add('show');
@@ -4350,7 +4360,7 @@ function startLevel(level: Level, picks: { zoomies: boolean; micah: boolean }): 
   else if (newTool) {
     window.setTimeout(() => {
       if (over) return;
-      say(`New tool: ${BOOSTERS[newTool].name}! ${BOOSTERS[newTool].desc}`, 'big');
+      say(`New tool: ${BOOSTERS[newTool].name.replace(/!$/, '')}! ${BOOSTERS[newTool].desc}`, 'big');
     }, bossInfo ? 4200 : 2200);
   } else if (newFriend) {
     window.setTimeout(() => {
