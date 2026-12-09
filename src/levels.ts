@@ -657,7 +657,7 @@ const BOSS_ORDER: BossId[] = ['squirrel', 'raccoon', 'tub', 'postbox'];
 /** Areas with an obvious boss. Index = zone. */
 const ZONE_BOSS: Record<number, BossId> = { 13: 'raccoon', 16: 'tub', 21: 'raccoon', 25: 'postbox', 49: 'raccoon' };
 /** The goal a boss level keeps from the old finale, where the first one isn't the best fit. */
-const KEEP: Record<number, Goal['type']> = { 85: 'power', 250: 'boxes' };
+const KEEP: Record<number, Goal['type']> = { 85: 'power', 150: 'mud', 210: 'bubbles', 250: 'boxes' };
 /** What each boss throws would muddle a goal that counts the same thing, so they never share a level. */
 const BOSS_CLASH: Record<BossId, Goal['type']> = { raccoon: 'junk', squirrel: 'junk', tub: 'bubbles', postbox: 'boxes' };
 const LAYER_OF: Partial<Record<Goal['type'], keyof Level>> = { mud: 'mud', yarn: 'yarn', leaves: 'leaves', bubbles: 'bubbles', boxes: 'boxes', burrs: 'burrs' };
@@ -726,7 +726,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   107: { moves: 29, stars: [4600, 10200, 12700] },
   108: { moves: 29, stars: [4200, 9300, 12300] },
   109: { moves: 45, stars: [5800, 12800, 15700] },
-  110: { moves: 35, stars: [6300, 14000, 17900] },
+  110: { moves: 33, stars: [5700, 12600, 16200] },
   113: { moves: 35, stars: [3200, 7100, 8700] },
   115: { moves: 28, stars: [3100, 6800, 7700], hp: 40 },
   117: { moves: 45, stars: [3600, 7900, 9800] },
@@ -746,7 +746,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   143: { moves: 40, stars: [2400, 5300, 6700] },
   144: { moves: 39, stars: [4900, 11000, 13400] },
   145: { moves: 31, stars: [2900, 6500, 8100] },
-  150: { moves: 44, stars: [4600, 10200, 12600], hp: 24 },
+  150: { moves: 36, stars: [3200, 7100, 8400], hp: 30 },
   152: { moves: 29, stars: [2600, 5700, 7000] },
   154: { moves: 45, stars: [3600, 7900, 9600] },
   155: { moves: 28, stars: [2800, 6100, 7900], hp: 38 },
@@ -763,7 +763,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   174: { moves: 35, stars: [4500, 10200, 13600] },
   175: { moves: 27, stars: [3000, 6500, 8300] },
   177: { moves: 34, stars: [3100, 6800, 8300] },
-  180: { moves: 40, stars: [4000, 8800, 10900] },
+  180: { moves: 42, stars: [4300, 9500, 11600] },
   183: { moves: 43, stars: [5500, 12300, 15100] },
   185: { moves: 27, stars: [4200, 9400, 11300], hp: 52 },
   188: { moves: 44, stars: [3500, 7700, 9400] },
@@ -779,7 +779,7 @@ const TUNED: Record<number, { moves: number; stars: [number, number, number]; hp
   203: { moves: 30, stars: [2600, 5800, 7400] },
   205: { moves: 29, stars: [2900, 6400, 8100] },
   208: { moves: 39, stars: [5100, 11300, 15000] },
-  210: { moves: 45, stars: [4200, 9400, 12000], hp: 31 },
+  210: { moves: 34, stars: [3100, 6800, 8200], hp: 44 },
   212: { moves: 26, stars: [1900, 4100, 5200] },
   213: { moves: 28, stars: [2900, 6400, 7700] },
   215: { moves: 28, stars: [3000, 6600, 8600] },
@@ -967,7 +967,7 @@ function trimGoals(out: Level, keep: Goal['type'][], max = 3): void {
 }
 
 /** Yoshi levels that were easy even at 18 moves (sim bot): she comes down more times. */
-const YOSHI_MORE: Record<number, number> = { 32: -1, 52: 2, 82: 3, 92: 2, 112: 2, 142: 1, 162: 4, 172: 4, 192: 2, 202: 1, 222: 1, 232: 1 };
+const YOSHI_MORE: Record<number, number> = { 32: -1, 52: 4, 82: 5, 92: 4, 112: 2, 142: 1, 162: 6, 172: 6, 192: 4, 202: 1, 222: 1, 232: 1 };
 /** Bring Yoshi down: she replaces any junk (both need the bottom row). */
 function yoshiLevel(lv: Level): Level {
   const area = areaOf(lv.id);
@@ -980,7 +980,7 @@ function yoshiLevel(lv: Level): Level {
 }
 
 /** Thief levels that were easy even at 18 moves (sim bot): more squirrels. */
-const THIEF_MORE: Record<number, number> = { 26: 2 };
+const THIEF_MORE: Record<number, number> = { 26: 3, 86: 2, 96: 2 };
 /** The squirrel thief steals pieces you need, so the level always has a collect goal for her to steal from. */
 function thiefLevel(lv: Level): Level {
   const area = areaOf(lv.id);
@@ -996,7 +996,7 @@ const shrink = (g: Goal, f: number): Goal =>
   g.type === 'collect' ? { ...g, count: Math.max(6, Math.round(g.count * f)) } : g.type === 'score' ? { ...g, target: Math.round((g.target * f) / 100) * 100 } : g.type === 'power' ? { ...g, count: Math.max(1, Math.round(g.count * f)) } : g;
 const NOT_STAGED: Goal['type'][] = ['junk', 'yoshi', 'thief', 'boss', 'merge'];
 /** Two-part levels whose part 2 played too hard (sim bot): extra moves for part 2. */
-const STAGE_EXTRA: Record<number, number> = { 34: 12, 44: 6, 84: -12, 154: 6, 204: 4, 234: -8, 244: 10 };
+const STAGE_EXTRA: Record<number, number> = { 34: 12, 44: 6, 84: -12, 154: 6, 204: 4, 234: -8, 244: 16 };
 /** ...and ones that were easy even at 18 moves: part 2 keeps two goals. */
 const STAGE_FULL = new Set<number>([84, 184, 234]);
 /** ...and ones whose part 1 was the hard part: part 1 keeps one goal. */
@@ -1041,39 +1041,39 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   19: { moves: 44, stars: [3100, 6800, 7900] },
   22: { moves: 21, stars: [1900, 4200, 5400] },
   24: { moves: 29, stars: [4000, 8900, 11100] },
-  26: { moves: 18, stars: [2300, 5100, 6200] },
+  26: { moves: 18, stars: [2300, 5100, 6400] },
   29: { moves: 45, stars: [2400, 5300, 6000] },
   31: { moves: 21, stars: [2900, 6400, 7800] },
   32: { moves: 45, stars: [4700, 10500, 12500] },
   34: { moves: 36, stars: [6700, 14900, 17300] },
   36: { moves: 29, stars: [5100, 11300, 14700] },
-  39: { moves: 43, stars: [3500, 7800, 8800] },
+  39: { moves: 43, stars: [7000, 7800, 8800] },
   42: { moves: 27, stars: [2300, 5100, 6100] },
   44: { moves: 45, stars: [5900, 13100, 15100] },
   49: { moves: 45, stars: [4500, 9900, 12500] },
   51: { moves: 33, stars: [3200, 7100, 8200] },
-  52: { moves: 18, stars: [2400, 5300, 6500] },
+  52: { moves: 22, stars: [2900, 6400, 8200] },
   54: { moves: 45, stars: [6600, 14700, 17500] },
   56: { moves: 45, stars: [4100, 9200, 11300] },
   59: { moves: 35, stars: [4200, 9400, 11600] },
   62: { moves: 18, stars: [2000, 4500, 6300] },
   64: { moves: 34, stars: [4500, 10100, 12300] },
   66: { moves: 27, stars: [2800, 6200, 8200] },
-  69: { moves: 33, stars: [4000, 8900, 9600] },
+  69: { moves: 33, stars: [7500, 8900, 9600] },
   71: { moves: 29, stars: [3200, 7000, 9200] },
   72: { moves: 26, stars: [2800, 6200, 8200] },
   74: { moves: 45, stars: [7400, 16400, 19800] },
   76: { moves: 20, stars: [2400, 5400, 6800] },
-  79: { moves: 37, stars: [4900, 10800, 11900] },
-  82: { moves: 20, stars: [2300, 5200, 6200] },
+  79: { moves: 37, stars: [9000, 10800, 11900] },
+  82: { moves: 25, stars: [2900, 6500, 7900] },
   84: { moves: 18, stars: [2700, 6000, 7600] },
-  86: { moves: 25, stars: [3200, 7000, 8500] },
-  89: { moves: 20, stars: [2200, 4800, 6000] },
-  91: { moves: 22, stars: [2600, 5900, 7800] },
-  92: { moves: 18, stars: [2300, 5100, 6600] },
+  86: { moves: 22, stars: [2800, 6200, 7300] },
+  89: { moves: 26, stars: [3200, 7000, 8400] },
+  91: { moves: 25, stars: [3200, 7100, 8600] },
+  92: { moves: 24, stars: [2800, 6100, 7500] },
   94: { moves: 19, stars: [4300, 9600, 11600] },
-  96: { moves: 18, stars: [2300, 5000, 6600] },
-  99: { moves: 29, stars: [3400, 7500, 8800] },
+  96: { moves: 21, stars: [2600, 5900, 7000] },
+  99: { moves: 27, stars: [3200, 7100, 8400] },
   102: { moves: 43, stars: [2700, 6000, 7400] },
   104: { moves: 30, stars: [4200, 9400, 11500] },
   109: { moves: 44, stars: [5900, 13000, 16000] },
@@ -1082,7 +1082,7 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   114: { moves: 31, stars: [5500, 12100, 16400] },
   116: { moves: 29, stars: [5400, 12000, 15500] },
   119: { moves: 22, stars: [4600, 10200, 14200] },
-  121: { moves: 26, stars: [2800, 6200, 7900] },
+  121: { moves: 31, stars: [3400, 7500, 9200] },
   122: { moves: 29, stars: [2100, 4600, 5600] },
   124: { moves: 43, stars: [5600, 12400, 14800] },
   129: { moves: 35, stars: [3500, 7700, 9800] },
@@ -1094,32 +1094,32 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   142: { moves: 18, stars: [2000, 4400, 5400] },
   144: { moves: 38, stars: [5100, 11300, 13900] },
   146: { moves: 21, stars: [2700, 6000, 7500] },
-  149: { moves: 43, stars: [5000, 11100, 12200] },
+  149: { moves: 43, stars: [10000, 11100, 12200] },
   152: { moves: 18, stars: [1800, 4100, 5000] },
   154: { moves: 45, stars: [5300, 11800, 14200] },
   156: { moves: 30, stars: [3600, 8000, 9600] },
   159: { moves: 29, stars: [2700, 6000, 7600] },
   161: { moves: 28, stars: [3100, 6900, 8500] },
-  162: { moves: 20, stars: [4000, 8900, 11100] },
+  162: { moves: 23, stars: [4600, 10300, 12700] },
   164: { moves: 36, stars: [5300, 11700, 13700] },
   166: { moves: 21, stars: [2700, 6100, 7400] },
   169: { moves: 31, stars: [2600, 5700, 8000] },
   171: { moves: 25, stars: [4800, 10700, 14400] },
-  172: { moves: 21, stars: [4100, 9100, 12600] },
+  172: { moves: 24, stars: [4500, 10100, 13000] },
   174: { moves: 36, stars: [5000, 11200, 14100] },
   176: { moves: 30, stars: [3900, 8600, 10500] },
-  179: { moves: 39, stars: [5500, 12200, 13300] },
+  179: { moves: 39, stars: [11000, 12200, 13300] },
   181: { moves: 45, stars: [4400, 9800, 12100] },
   182: { moves: 24, stars: [2500, 5600, 6900] },
   184: { moves: 26, stars: [5800, 13000, 15200] },
   186: { moves: 28, stars: [3400, 7700, 9000] },
   189: { moves: 34, stars: [4600, 10300, 12700] },
   191: { moves: 21, stars: [2700, 6000, 7500] },
-  192: { moves: 20, stars: [2600, 5800, 7200] },
+  192: { moves: 25, stars: [3300, 7400, 9200] },
   194: { moves: 34, stars: [5000, 11100, 14900] },
   196: { moves: 22, stars: [2900, 6500, 8200] },
   199: { moves: 30, stars: [4700, 10500, 13500] },
-  201: { moves: 24, stars: [2900, 6400, 8100] },
+  201: { moves: 29, stars: [3400, 7600, 9800] },
   202: { moves: 18, stars: [1800, 4000, 4900] },
   204: { moves: 45, stars: [5900, 13100, 14500] },
   206: { moves: 28, stars: [3500, 7900, 9700] },
@@ -1141,7 +1141,7 @@ const VARIETY_TUNED: Record<number, { moves: number; stars: [number, number, num
   239: { moves: 32, stars: [3000, 6600, 8000] },
   241: { moves: 32, stars: [6100, 13500, 16400] },
   242: { moves: 39, stars: [3300, 7300, 8200] },
-  244: { moves: 45, stars: [7300, 16200, 18400] },
+  244: { moves: 45, stars: [7400, 16500, 19200] },
   246: { moves: 30, stars: [3800, 8400, 10200] },
   249: { moves: 39, stars: [3500, 7900, 10300] },
 };
