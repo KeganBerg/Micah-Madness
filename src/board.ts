@@ -27,6 +27,11 @@ export const HOLE_KIND = -4;
  * moves and pieces fall past it; matches right beside it knock the boss's health down.
  */
 export const BOSS_KIND = -5;
+/**
+ * Kind value for Yoshi on a "bring Yoshi down" level. Like junk she never matches and falls
+ * as pieces clear under her; when she reaches the bottom row she hops home to her hidey.
+ */
+export const YOSHI_KIND = -6;
 
 export type Special = 'none' | 'zoomRow' | 'zoomCol' | 'bark' | 'micah';
 
@@ -40,6 +45,8 @@ export interface Tile {
   box?: number;
   /** Merge levels: how big the piece has grown (1 plain, 2 big, 3 golden). Missing means 1. */
   tier?: number;
+  /** A thieving squirrel is sitting on this piece (it can't be swapped until she's shooed off). */
+  thief?: boolean;
 }
 
 export type Cell = Tile | null;
@@ -56,6 +63,10 @@ export function newJunk(item: number): Tile {
   return { id: nextId++, kind: JUNK_KIND, special: 'none', junk: item };
 }
 export const isJunk = (t: Cell | undefined): boolean => !!t && t.kind === JUNK_KIND;
+export function newYoshi(): Tile {
+  return { id: nextId++, kind: YOSHI_KIND, special: 'none' };
+}
+export const isYoshi = (t: Cell | undefined): boolean => !!t && t.kind === YOSHI_KIND;
 
 export const isHole = (t: Cell | undefined): boolean => !!t && t.kind === HOLE_KIND;
 export const isBossCell = (t: Cell | undefined): boolean => !!t && t.kind === BOSS_KIND;
@@ -345,7 +356,7 @@ export function isLegalSwap(grid: Grid, a: Pos, b: Pos): boolean {
   const tb = grid[b[0]][b[1]];
   if (!ta || !tb || isFixed(ta) || isFixed(tb)) return false;
   // Micah won't fetch junk: swapping her onto it is just an ordinary swap.
-  if ((ta.special === 'micah' && isJunk(tb)) || (tb.special === 'micah' && isJunk(ta))) {
+  if ((ta.special === 'micah' && (isJunk(tb) || isYoshi(tb))) || (tb.special === 'micah' && (isJunk(ta) || isYoshi(ta)))) {
     swap(grid, a, b);
     const ok = findRuns(grid).length > 0;
     swap(grid, a, b);

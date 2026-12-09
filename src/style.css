@@ -1865,3 +1865,56 @@ body:has(.craft-screen) .toast { bottom: auto; top: calc(var(--sat) + var(--s2))
 }
 @keyframes dust-puff { 0% { transform: scale(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pal, .pal svg, .dust-bath, .friend.ready .friend-pic, .friend.ready .fh, .friend.ready, .friend.spotlight { animation: none !important; } .pal-buttercup { transform: translateX(350%); } }
+
+/* ───────────── More variety: Yoshi, the squirrel thief, two-part boards, surprises, last moves ───────────── */
+/* Yoshi rides the board on a soft hay cushion, so she never reads as a regular piece. */
+.tile.yoshi-tile::before {
+  content: ''; position: absolute; inset: 14% 10% 8%; border-radius: 45%;
+  background: radial-gradient(ellipse at 50% 70%, #f3dc8a 0%, #e2c060 60%, #c9a548 100%); opacity: .9;
+}
+.tile .yoshi-piece { display: block; }
+.tile .yoshi-piece svg { width: 100%; height: 100%; overflow: visible; }
+.tile.yoshi-tile .piece { animation: yoshi-sniff 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes yoshi-sniff { 0%, 80%, 100% { transform: none; } 86% { transform: translateY(-4%) rotate(-3deg); } 92% { transform: translateY(-2%) rotate(3deg); } }
+.tile.hop-home .piece { animation: none; transition: transform .4s cubic-bezier(.4, 0, .6, 1), opacity .4s; transform: translateY(80%) scale(.4); opacity: 0; }
+
+/* The squirrel thief sits on top of a piece, holding it. */
+.tile .thief { position: absolute; left: 34%; top: -10%; width: 76%; height: 76%; pointer-events: none; z-index: 2; animation: thief-twitch 1.9s ease-in-out infinite; transform-origin: 30% 90%; }
+.tile .thief svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 0 #0003); }
+.tile.has-thief { z-index: 3; }
+.tile.has-thief::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: #f6c98f88; border: 2px dashed #a8622f; }
+.tile.thief-in .thief { animation: thief-in .45s cubic-bezier(.3, 1.4, .6, 1); }
+.tile.thief-eyes .thief { animation: thief-eye 0.5s ease-in-out 3; }
+.tile.stolen { transition: transform .26s ease-in, opacity .26s; opacity: 0; }
+@keyframes thief-twitch { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-8deg); } 84% { transform: rotate(5deg); } }
+@keyframes thief-in { from { transform: translate(-60%, -60%) scale(.3); opacity: 0; } }
+@keyframes thief-eye { 50% { transform: translateY(-10%) scale(1.12); } }
+.thief-run { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 6; animation: thief-run .7s ease-in forwards; }
+.thief-run svg { width: 100%; height: 100%; overflow: visible; }
+@keyframes thief-run { 30% { translate: 0 -40%; } to { translate: 400% -260%; opacity: 0; } }
+.goal-char { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #f3e6c4; overflow: hidden; }
+.goal-char svg { width: 100%; height: 100%; }
+.goals.many .goal-char { width: 24px; height: 24px; }
+.goal-list li .goal-char { width: 40px; height: 40px; }
+
+/* Two-part levels: which part you're on, and the board sliding over to the next one. */
+.part-pip { display: grid; place-items: center; height: 48px; padding: 0 var(--s2); border-radius: var(--radius); background: var(--panel); line-height: 1; }
+.part-pip small { font-size: 10px; font-weight: 800; text-transform: uppercase; opacity: .75; }
+.part-pip b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.goal-list.part2 li { opacity: .85; }
+.board.stage-out { transition: transform .4s cubic-bezier(.5, 0, .9, .5), opacity .4s; transform: translateX(-110%) rotate(-4deg); opacity: 0; }
+.board.stage-in { animation: stage-in .45s cubic-bezier(.2, 1.2, .5, 1); }
+@keyframes stage-in { from { transform: translateX(110%) rotate(4deg); opacity: 0; } }
+.cell.tracked { animation: tracked .5s ease-out; }
+@keyframes tracked { from { transform: scale(.4); } }
+
+/* Last moves: the board's frame pulses warm red. */
+.board-wrap.tense .board { animation: tense 1.2s ease-in-out infinite; }
+@keyframes tense { 0%, 100% { box-shadow: 0 0 0 0 #e0302a00; } 50% { box-shadow: 0 0 0 5px #e0302a99, 0 0 22px #e0302a66; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.yoshi-tile .piece, .tile .thief, .board-wrap.tense .board { animation: none; }
+  .board-wrap.tense .board { box-shadow: 0 0 0 4px #e0302a99; }
+  .board.stage-out { transform: none; }
+  .board.stage-in { animation: none; }
+}
