@@ -87,4 +87,16 @@ describe('merge levels', () => {
   test('no other level lets you merge', () => {
     expect(LEVELS.filter((l) => !l.merge).every((l) => !l.goals.some((g) => g.type === 'merge'))).toBe(true);
   });
+
+  test('a score goal is never above the first star (the bar would show a star before the win)', () => {
+    for (const lv of LEVELS) for (const g of lv.goals) if (g.type === 'score') expect(lv.stars[0], `L${lv.id}`).toBeGreaterThanOrEqual(g.target);
+  });
+  test('nothing is drawn under a boss', () => {
+    for (const lv of LEVELS) {
+      if (!lv.boss) continue;
+      const [r, c] = lv.boss.at;
+      for (const layer of [lv.mud, lv.yarn, lv.leaves, lv.bubbles, lv.boxes, lv.burrs])
+        for (const [dr, dc] of [[0, 0], [0, 1], [1, 0], [1, 1]]) expect(layer?.[r + dr]?.[c + dc] ?? '.', `L${lv.id}`).toBe('.');
+    }
+  });
 });
