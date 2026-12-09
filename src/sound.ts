@@ -1,5 +1,6 @@
-// All of the game's audio. Effects are synthesized with Web Audio. Music is real recorded tracks
-// (CC0, credited in CREDITS.md), with the original synth tunes below as the backup.
+// All of the game's audio. The core effects (matches, swaps, combos, wins, Micah's bark) are real
+// recorded CC0 sounds; the rest are soft Web Audio sounds. Music is real recorded tracks. Everything
+// recorded is credited in CREDITS.md, and the synthesized versions stay as the backup.
 
 import mapTrack from './assets/music/map.mp3';
 import fetchTrack from './assets/music/fetch.mp3';
@@ -9,6 +10,17 @@ import partyTrack from './assets/music/birthday-zoomies.mp3';
 import holidayTrack from './assets/music/holiday.mp3';
 import relaxTrack from './assets/music/relax.mp3';
 import rainLoop from './assets/ambience/rain.mp3';
+import popWav from './assets/sfx/pop.wav';
+import noteWav from './assets/sfx/note.wav';
+import runWav from './assets/sfx/run.wav';
+import squeakWav from './assets/sfx/squeak.wav';
+import slideWav from './assets/sfx/slide.wav';
+import gruntWav from './assets/sfx/grunt.wav';
+import barkWav from './assets/sfx/bark.wav';
+import kalimbaWav from './assets/sfx/kalimba.wav';
+import bellWav from './assets/sfx/bell.wav';
+import chipsWav from './assets/sfx/chips.wav';
+import clickWav from './assets/sfx/click.wav';
 // Sound effects and background music have their own on/off switches and their own volume bus.
 
 let ctx: AudioContext | null = null;
@@ -151,6 +163,7 @@ function unlock(inGesture = false): void {
   }
 }
 function onRunning(): void {
+  if (ctx) loadSamples(ctx);
   flushPending();
   if (unlocked) return;
   unlocked = true;
@@ -297,6 +310,78 @@ function noise(dur: number, gain = 0.12, filter: BiquadFilterType = 'bandpass', 
   src.stop(t + dur + 0.02);
 }
 
+
+// ── Recorded effects ──
+// Short real recordings (a toy xylophone, a bubble pop, a squeaky toy, a real dog, a bell...),
+// decoded once after the first tap. Until they are ready, or if a browser can't decode them,
+// each effect falls back to its synthesized version, so the game is never silent.
+const SAMPLES = {
+  pop: popWav,
+  note: noteWav,
+  run: runWav,
+  squeak: squeakWav,
+  slide: slideWav,
+  grunt: gruntWav,
+  bark: barkWav,
+  kalimba: kalimbaWav,
+  bell: bellWav,
+  chips: chipsWav,
+  click: clickWav,
+};
+export type Sample = keyof typeof SAMPLES;
+const samples = new Map<Sample, AudioBuffer>();
+let samplesFor: AudioContext | null = null;
+
+function loadSamples(a: AudioContext): void {
+  if (samplesFor === a) return;
+  samplesFor = a;
+  samples.clear();
+  if (typeof fetch !== 'function' || typeof a.decodeAudioData !== 'function') return;
+  for (const [name, url] of Object.entries(SAMPLES) as [Sample, string][]) {
+    fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`sfx ${r.status}`))))
+      // The callback form, because older iOS Safari never resolves the promise form.
+      .then((bytes) => new Promise<AudioBuffer>((res, rej) => a.decodeAudioData(bytes, res, rej)))
+      .then((buf) => {
+        if (samplesFor === a) samples.set(name, buf);
+      })
+      .catch(() => {});
+  }
+}
+
+/**
+ * Play a recorded effect. `rate` re-pitches it (2 = an octave up), `at` delays it in ms, `len`
+ * cuts it short with a quick fade. Returns false when the recording isn't ready, so the caller
+ * can play the synth version instead.
+ */
+function sample(name: Sample, gain: number, rate = 1, at = 0, len = 0): boolean {
+  const a = live();
+  const buf = a && samples.get(name);
+  if (!a || !buf) return false;
+  const t = a.currentTime + 0.003 + at / 1000;
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  // A hair of random pitch and level, so repeats never sound copy-pasted.
+  src.playbackRate.value = rate * (1 + (Math.random() - 0.5) * 0.025);
+  const g = a.createGain();
+  g.gain.value = gain * (0.92 + Math.random() * 0.16);
+  if (len) {
+    g.gain.setValueAtTime(g.gain.value, t + len / 1000);
+    g.gain.linearRampToValueAtTime(0.0001, t + len / 1000 + 0.04);
+  }
+  src.connect(g).connect(sfxBus!);
+  src.start(t);
+  if (len) src.stop(t + len / 1000 + 0.05);
+  return true;
+}
+/** True once a recording is decoded (exported for tests). */
+export const sampleReady = (name: Sample): boolean => samples.has(name);
+
+/** Steps up a major pentatonic scale, so every cascade climbs and nothing ever clashes. */
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+/** Playback rate for scale step `i` on the toy xylophone (step 0 is about G#6). */
+export const xyloRate = (i: number): number => 0.75 * Math.pow(2, PENTA[Math.max(0, Math.min(PENTA.length - 1, i))] / 12);
+
 const later = (ms: number, fn: () => void) => setTimeout(fn, ms);
 
 /** A little "woof": a pitched sawtooth through a vowel-ish filter with a breathy edge. */
@@ -334,14 +419,18 @@ const effects = {
   },
   /** Any menu button. */
   tap() {
+    if (sample('click', 0.32)) return;
     tone(660, 0.05, 'sine', 0.07, 520);
   },
   /** Picking up a piece. */
   select() {
+    if (sample('pop', 0.22, 1.5)) return;
     tone(520, 0.06, 'triangle', 0.08, 700);
   },
   /** A new power-up piece appears. */
   powerUp() {
+    // A squeaky toy: a new toy for Micah! Then a bright little two-note ding.
+    if (sample('squeak', 0.42)) return void (sample('note', 0.3, xyloRate(7), 70), sample('note', 0.26, xyloRate(9), 150));
     [784, 988, 1318].forEach((f, i) => later(i * 55, () => tone(f, 0.14, 'triangle', 0.09)));
   },
   /** Mud washed off a square. */
@@ -350,11 +439,13 @@ const effects = {
   },
   /** One of the level's goals is complete. */
   goal() {
+    if (sample('kalimba', 0.55)) return;
     tone(1046, 0.12, 'triangle', 0.1);
     later(100, () => tone(1568, 0.24, 'triangle', 0.1));
   },
   /** Spending or receiving biscuits. */
   coin() {
+    if (sample('chips', 0.5)) return;
     tone(988, 0.07, 'square', 0.05);
     later(70, () => tone(1318, 0.18, 'square', 0.05));
   },
@@ -366,6 +457,7 @@ const effects = {
   },
   /** Each star landing on the win screen. */
   star(n: number) {
+    if (sample('bell', 0.42, Math.pow(1.122, n - 1), 0, 700)) return;
     tone(784 * Math.pow(1.26, n), 0.28, 'triangle', 0.11);
     later(40, () => tone(784 * Math.pow(1.26, n) * 2, 0.2, 'sine', 0.04));
   },
@@ -403,6 +495,7 @@ const effects = {
   },
   /** A level begins. */
   start() {
+    if (sample('note', 0.3, xyloRate(0))) return void (sample('note', 0.3, xyloRate(2), 90), sample('note', 0.34, xyloRate(4), 180));
     [392, 523, 659].forEach((f, i) => later(i * 90, () => tone(f, 0.16, 'triangle', 0.09)));
   },
   /** Yarn snipped loose. */
@@ -436,6 +529,13 @@ const effects = {
 
   /** A match clears; higher and brighter as the cascade grows. */
   pop(chain: number) {
+    // A real bubble pop plus one toy-xylophone note that climbs the scale as the cascade grows.
+    const step = Math.min(chain, 10) - 1;
+    if (sample('note', 0.26 + Math.min(chain, 6) * 0.015, xyloRate(step))) {
+      sample('pop', 0.5, 0.9 + Math.random() * 0.25);
+      if (chain >= 3) sample('note', 0.14, xyloRate(step + 2), 55);
+      return;
+    }
     const f = 440 * Math.pow(1.12, Math.min(chain, 10));
     tone(f, 0.12, 'triangle', 0.12);
     noise(0.05, 0.05, 'bandpass', 2200 + chain * 200);
@@ -443,9 +543,17 @@ const effects = {
   },
   /** A combo callout: a quick rising run that climbs higher for bigger combos, with a happy woof at the top. */
   combo(tier: number) {
+    // A quick run up the toy xylophone, longer and higher for bigger combos, and Micah woofs at the top.
+    const lift = Math.max(0, Math.min(tier, 3) - 1);
+    const runN = Math.min(2 + tier, 6);
+    if (sampleReady('note')) {
+      for (let i = 0; i <= runN; i++) sample('note', i === runN ? 0.3 : 0.2, xyloRate(i + lift + 2), i * 48, i === runN ? 0 : 160);
+      if (tier >= 4) sample('bark', 0.5, 1.08, runN * 48 + 60, 260);
+      return;
+    }
     const steps = [523, 659, 784, 1046, 1318, 1568, 2093];
     const n = Math.min(steps.length, 2 + tier);
-    const lift = Math.max(0, Math.min(tier, 3) - 1); // bigger combos start higher up the run
+    // bigger combos start higher up the run (lift, above)
     const note = (i: number) => steps[Math.min(steps.length - 1, i + lift)];
     for (let i = 0; i < n; i++) later(i * 45, () => tone(note(i), 0.16, 'triangle', 0.08));
     later(n * 45, () => tone(note(n), 0.35, 'sine', 0.06));
@@ -458,27 +566,36 @@ const effects = {
     later(30, () => noise(0.5, 0.05, 'highpass', 6000, 9000));
   },
   swap() {
+    if (sample('slide', 0.4, 1.15, 0, 200)) return;
     tone(300, 0.07, 'sine', 0.08, 380);
   },
   bad() {
+    // Micah's little "hmph".
+    if (sample('grunt', 0.32, 1.12)) return;
     tone(200, 0.15, 'square', 0.06, 140);
   },
   bark() {
+    if (sample('bark', 0.6, 1.08)) return;
     woof(330);
     later(130, () => woof(300));
   },
   zoom() {
+    if (sample('slide', 0.55, 0.8)) return void sample('note', 0.22, xyloRate(9), 40);
     tone(500, 0.25, 'triangle', 0.1, 1400);
     noise(0.25, 0.06, 'bandpass', 800, 4000);
   },
   win() {
     duck(3.2);
+    // The whole toy xylophone swept up, then a bell and a happy bark.
+    if (sample('run', 0.55)) return void (sample('bell', 0.36, 1.26, 1050), sample('bark', 0.45, 1.08, 1300));
     [523, 659, 784, 1046].forEach((f, i) => later(i * 120, () => tone(f, 0.22, 'triangle', 0.12)));
     later(520, () => [1046, 1318].forEach((f) => tone(f, 0.5, 'sine', 0.05)));
   },
   /** Out of moves: a soft yawn and a sleepy little lullaby, not a sad fanfare. */
   lose() {
     duck(2.5);
+    // A sleepy little three notes, played slow and low on the toy xylophone.
+    if (sampleReady('note')) return void [4, 2, 0].forEach((st, i) => sample('note', 0.2, xyloRate(st) / 2, 350 + i * 330));
     tone(300, 0.5, 'sine', 0.05, 420);
     later(480, () => tone(420, 0.8, 'sine', 0.045, 240));
     [523, 440, 392].forEach((f, i) => later(1350 + i * 300, () => tone(f, 0.45, 'sine', 0.035)));
