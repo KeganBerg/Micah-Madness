@@ -45,7 +45,7 @@ export const AREAS: AreaInfo[] = [
   { id: 'back', name: 'Backyard', opensAt: 0 },
   { id: 'living', name: 'Living Room', opensAt: 10 },
   { id: 'yoshi', name: 'Yoshi’s Corner', opensAt: 15 },
-  { id: 'room', name: 'Grace’s Room', opensAt: 20 },
+  { id: 'room', name: 'Grace’s Room', opensAt: 0 },
   { id: 'garden', name: 'Garden', opensAt: 30 },
   { id: 'porch', name: 'Front Porch', opensAt: 60 },
   { id: 'lake', name: 'Lakeside', opensAt: 150 },

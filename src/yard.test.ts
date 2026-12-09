@@ -60,8 +60,8 @@ describe("Micah's Yard", () => {
   it('has Grace’s Room: her bedroom, Micah’s bed by the window, lights glowing after dark', () => {
     const room = AREAS.find((a) => a.id === 'room')!;
     expect(room.name).toBe('Grace’s Room');
-    expect(areaOpen(room, { 19: 3 })).toBe(false);
-    expect(areaOpen(room, { 20: 1 })).toBe(true);
+    // Open to everyone from the very start.
+    expect(areaOpen(room, {})).toBe(true);
     expect(isIndoors('room')).toBe(true);
     const mine = DECOR.filter((d) => d.area === 'room').map((d) => d.id);
     expect(mine).toEqual(expect.arrayContaining(['dogbed', 'tvdresser', 'cornershelf', 'pinklamp', 'cart', 'monstera', 'desk', 'wicker']));
